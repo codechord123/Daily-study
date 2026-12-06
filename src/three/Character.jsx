@@ -894,7 +894,7 @@ function Jetpack({ thrustRef }) {
 
 const _tagPos = new THREE.Vector3();
 
-export default function Character({ look: rawLook, movingRef, moving, name, emote, emoteAt, isMe, scale = 1, jetpack, thrustRef, noPet }) {
+export default function Character({ look: rawLook, movingRef, moving, name, emote, emoteAt, isMe, scale = 1, jetpack, thrustRef, noPet, tagClass }) {
   const body = useRef();
   const legL = useRef();
   const legR = useRef();
@@ -995,7 +995,7 @@ export default function Character({ look: rawLook, movingRef, moving, name, emot
           <Html center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
           <div className="char-tag" ref={tagEl}>
             <div className="emote-bubble" key={emoteAt} style={{ display: showEmote ? undefined : 'none' }}>{emote}</div>
-            {name && <div className={`name-tag ${isMe ? 'is-me' : ''}`}>{name}</div>}
+            {name && <div className={`name-tag ${isMe ? 'is-me' : ''} ${tagClass ?? ''}`}>{name}</div>}
           </div>
           </Html>
         </group>

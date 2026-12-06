@@ -27,6 +27,8 @@ import { PRINCE_LOOK } from '../data/prince';
 import { sfx } from '../services/sound';
 
 import { openNotes, activeReviews } from '../engine/blocking';
+import TagLayer, { TagRing, tagName } from './TagLayer';
+import { useTag, tagLive, mySpeed } from '../store/useTag';
 const R = PLANET_RADIUS;
 const WALK_SPEED = 0.9; // 라디안/초
 const MAX_PEERS = 8; // 한 별에 정상 표시할 최대 친구 수
@@ -38,6 +40,8 @@ const BASE_DIST = 8.54; // 기본 카메라 거리
 let hinted = false; // 확대 카메라 안내는 한 번만
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const ORIGIN = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _up = new THREE.Vector3();
 const FOLLOW_ZOOM = 0.8; // 이보다 더 확대하면 캐릭터 뒤를 따라가는 카메라 // 세로 화면: 위쪽 40%에 별 전체가 들어오게
 
 /** 내 별이면 내 프로필에서, 친구 별이면 저장소에서 읽고 변경을 구독 */
@@ -74,6 +78,7 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
   const fx = useUI((s) => s.mission.fx);
   // 가까이 따라갈 때는 내 이름표가 머리를 가리므로 숨긴다
   const close = (useUI((s) => s.zoom < FOLLOW_ZOOM) && !inMission) || lookFocus; // 내 모습 꾸미기도 가까이 본다
+  const role = useTag((s) => s.roles[s.me]); // 술래잡기: 'it' 술래 · 'run' 도망
   // 여러 명이 같은 자리에 겹쳐 생기지 않게 카메라 앞쪽 근처에 흩어 놓는다
   const pos = useRef(latLonToVec(45 + Math.random() * 15, (Math.random() - 0.5) * 70));
   const facing = useRef(new THREE.Vector3(0, 0, 1));
@@ -166,25 +171,57 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
       targetRef.current = pos.current.angleTo(goal) > 0.03 ? goal : null;
     }
     const n = pos.current;
+    // 술래잡기 중: 빠르기 배수(0이면 술래가 셋을 세는 중), 조이스틱·화살표는 화면에 보이는 방향 그대로
+    const game = !posing && useTag.getState().phase !== 'idle';
+    const mul = posing ? 1 : mySpeed();
+    const joy = tagLive.joy;
+    let jx = 0;
+    let jy = 0;
+    if (!posing && joy.active) {
+      jx = joy.x;
+      jy = joy.y;
+    } else if (game) {
+      jx = (k.ArrowRight || k.d ? 1 : 0) - (k.ArrowLeft || k.a ? 1 : 0);
+      jy = (k.ArrowUp || k.w ? 1 : 0) - (k.ArrowDown || k.s ? 1 : 0);
+    }
+    const jmag = Math.min(1, Math.hypot(jx, jy));
     // 키보드(크롬북): ↑↓ 앞뒤, ←→ 방향 돌리기
-    const turn = (k.ArrowLeft || k.a ? 1 : 0) - (k.ArrowRight || k.d ? 1 : 0);
-    const fwd = (k.ArrowUp || k.w ? 1 : 0) - (k.ArrowDown || k.s ? 1 : 0);
+    const turn = game ? 0 : (k.ArrowLeft || k.a ? 1 : 0) - (k.ArrowRight || k.d ? 1 : 0);
+    const fwd = game ? 0 : (k.ArrowUp || k.w ? 1 : 0) - (k.ArrowDown || k.s ? 1 : 0);
     if (turn) facing.current.applyAxisAngle(n, turn * 2.4 * dt);
-    if (fwd) {
+    let stick = false;
+    if (jmag > 0.15) {
+      targetRef.current = null;
+      _right.setFromMatrixColumn(camera.matrixWorld, 0);
+      _up.setFromMatrixColumn(camera.matrixWorld, 1);
+      const d = _right.multiplyScalar(jx).addScaledVector(_up, jy);
+      d.addScaledVector(n, -d.dot(n));
+      if (d.lengthSq() > 1e-6) {
+        d.normalize();
+        facing.current.lerp(d, 1 - Math.exp(-dt * 14));
+        if (facing.current.lengthSq() < 1e-4) facing.current.copy(d);
+        if (mul) {
+          const axis = new THREE.Vector3().crossVectors(n, d).normalize();
+          pos.current = n.clone().applyAxisAngle(axis, WALK_SPEED * mul * jmag * dt).normalize();
+          stick = true;
+        }
+      }
+    } else if (fwd) {
       targetRef.current = null;
       const axis = new THREE.Vector3().crossVectors(n, facing.current).normalize();
-      pos.current = n.clone().applyAxisAngle(axis, fwd * WALK_SPEED * 0.8 * dt).normalize();
+      pos.current = n.clone().applyAxisAngle(axis, fwd * WALK_SPEED * 0.8 * mul * dt).normalize();
     } else if (targetRef.current) {
       const t = targetRef.current;
       const dir = t.clone().sub(n);
       if (dir.lengthSq() > 1e-6) facing.current.copy(dir);
-      pos.current = stepToward(n, t, WALK_SPEED * dt);
+      if (mul) pos.current = stepToward(n, t, WALK_SPEED * mul * dt);
       if (pos.current.angleTo(t) < 0.01) targetRef.current = null;
     }
-    moving.current = !!fwd || !!targetRef.current;
+    moving.current = mul > 0 && (stick || !!fwd || !!targetRef.current);
     // 접선 방향으로 정리 (극점 근처에서 뒤집히지 않게)
     const p = pos.current;
     facing.current.sub(p.clone().multiplyScalar(facing.current.dot(p))).normalize();
+    tagLive.myPos = p;
 
     group.current.position.copy(p).multiplyScalar(R);
     group.current.quaternion.slerp(lookAlongSurface(p, facing.current), 1 - Math.exp(-dt * 12));
@@ -258,9 +295,9 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
       }
     }
 
-    // 실시간 위치 전송: 초당 5회
+    // 실시간 위치 전송: 초당 5회 (술래잡기 중엔 10회)
     const now = state.clock.elapsedTime;
-    if (now - lastSent.current > 0.2) {
+    if (now - lastSent.current > (game ? 0.1 : 0.2)) {
       lastSent.current = now;
       presence.update({ pos: p.toArray().map((v) => +v.toFixed(2)), moving: moving.current });
     }
@@ -271,8 +308,9 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} material={blobShadow()} scale={0.46} renderOrder={1}>
         <planeGeometry args={[1, 1]} />
       </mesh>
+      <TagRing role={role} />
       <group ref={react}>
-        <Character look={look} movingRef={moving} name={close ? null : name} isMe emote={emote?.e} emoteAt={emote?.at} scale={CHAR_SCALE} />
+        <Character look={look} movingRef={moving} name={close ? null : tagName(role, name)} tagClass={role === 'it' ? 'is-it' : undefined} isMe emote={emote?.e} emoteAt={emote?.at} scale={CHAR_SCALE} />
       </group>
       <Sparks trigger={fx && fx.kind !== 'wrong' ? fx.at : 0} position={[0, 0.55, 0]} power={fx?.kind === 'complete' ? 1.6 : 1} />
     </group>
@@ -355,6 +393,7 @@ function Peer({ sid, ghost }) {
   const moving = useRef(false);
   const [info, setInfo] = useState(() => presence.getPeer(sid));
   const nick = studentById(sid)?.nickname;
+  const role = useTag((s) => s.roles[sid]);
 
   // 이모트·옷차림이 바뀔 때만 다시 그림
   useEffect(
@@ -398,8 +437,9 @@ function Peer({ sid, ghost }) {
           <meshBasicMaterial color="#cfe9ff" transparent opacity={0.35} />
         </mesh>
       ) : (
-        <Character scale={CHAR_SCALE} look={info.character} movingRef={moving} name={nick} emote={info.emote} emoteAt={info.emoteAt} />
+        <Character scale={CHAR_SCALE} look={info.character} movingRef={moving} name={tagName(role, nick)} tagClass={role === 'it' ? 'is-it' : undefined} emote={info.emote} emoteAt={info.emoteAt} />
       )}
+      {!ghost && <TagRing role={role} />}
     </group>
   );
 }
@@ -471,6 +511,9 @@ export default function PlanetScene({ ownerId, editable, emote, inMission }) {
   const { heldItem, selectedUid, movingUid, select, clearDecor, showToast } = useUI();
   const planet = usePlanetData(ownerId);
   const peerIds = usePeerIds(ownerId);
+  // 술래잡기 중엔 같이 하는 친구부터 그린다 (너무 많으면 뒤쪽 친구는 작은 빛으로)
+  const tagRoles = useTag((s) => s.roles);
+  const shownPeers = Object.keys(tagRoles).length ? [...peerIds].sort((a, b) => (tagRoles[b] ? 1 : 0) - (tagRoles[a] ? 1 : 0)) : peerIds;
   const walkTarget = useRef(null);
   const decorating = editable && mode === 'decorate';
   const lookFocus = useUI((s) => s.lookFocus) && decorating;
@@ -586,9 +629,10 @@ export default function PlanetScene({ ownerId, editable, emote, inMission }) {
       <StudyStation hidden={!!inMission || decorating} badge={openNotes(profile.wrongNotes).length || activeReviews(dueReviews(profile.sid, 99)).length} />
       <MissionViewOffset active={!!inMission} look={lookFocus} decor={decorating} />
       {/* 내 모습을 꾸밀 때는 친구가 앞을 가리지 않게 잠깐 숨긴다 */}
-      {!lookFocus && peerIds.map((sid, i) => (
+      {!lookFocus && shownPeers.map((sid, i) => (
         <Peer key={sid} sid={sid} ghost={i >= MAX_PEERS} />
       ))}
+      <TagLayer ownerId={ownerId} me={profile.sid} />
 
     </>
   );

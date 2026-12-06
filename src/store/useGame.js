@@ -9,7 +9,7 @@ import { qId } from './learnStore';
 import { refreshNotes } from '../engine/currentBank';
 
 // 새 기능 안내 판 (ui/Onboarding.jsx NEWS_VERSION 과 같게)
-const NEWS_VERSION = 1;
+const NEWS_VERSION = 2;
 
 export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
