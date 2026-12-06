@@ -28,6 +28,9 @@ const DEFAULT_CONFIG = {
 const useDefault = env.PROD && env.VITE_FIREBASE_OFF !== '1' && !EMULATOR && !DEMO;
 const cfg = (key, envKey) => env[envKey] || (useDefault ? DEFAULT_CONFIG[key] : undefined);
 export const cloudEnabled = !DEMO && (EMULATOR || !!cfg('projectId', 'VITE_FIREBASE_PROJECT_ID'));
+// 서버 시각 (기기 시계가 조금씩 달라도 술래잡기 시작·끝 시각이 같게). 학급 서버가 없으면 이 기기 시계
+let serverOffset = 0;
+export const serverNow = () => Date.now() + serverOffset;
 // 지금 들어와 있는 학급 (로그인하면 정해진다)
 export let CLASS_ID = env.VITE_CLASS_ID || 'star5';
 
@@ -112,6 +115,7 @@ export async function startCloud() {
     fb = { db, rtdb, auth, fs, rd, au };
     if (EMULATOR) window.__fb = fb; // 시험용
     rd.onValue(rd.ref(rtdb, '.info/connected'), (s) => setStatus({ connected: !!s.val() }));
+    rd.onValue(rd.ref(rtdb, '.info/serverTimeOffset'), (s) => (serverOffset = Number(s.val()) || 0));
     // 페이지를 옮겨 로그인하고 돌아온 경우 실패 이유를 보여 준다 (성공하면 아래 onAuthStateChanged 로 들어간다)
     au.getRedirectResult(auth).catch((e) => setAccount({ ...account, error: authMessage(e) }));
     // 이 기기에 로그인이 남아 있으면 그대로 들어간다 (Firebase가 기기에 로그인을 기억함)

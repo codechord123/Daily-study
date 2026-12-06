@@ -14,6 +14,7 @@ const CHANNEL = 'ds-presence';
 // 같은 별 안에서만 주고받으니 처음처럼 자주 보내도 된다
 const HEARTBEAT_MS = 3000; // 살아 있다는 신호 (화면을 내려 두면 보내지 않음)
 const POS_MS = 250; // 움직일 때 위치 (가만히 있으면 보내지 않음)
+const POS_FAST_MS = 120; // 술래잡기 중: 잡혔는지가 공정하게 보이도록 더 자주
 const STALE_MS = 8000; // 이만큼 신호가 없으면 나간 것으로 본다
 
 const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null;
@@ -37,10 +38,17 @@ bc?.addEventListener('message', (e) => receive(e.data));
 let sent = {}; // 마지막으로 학급 서버에 보낸 값
 let lastSend = 0;
 let posTimer = 0;
+let posMs = POS_MS;
+
+/** 술래잡기 중에는 위치를 더 자주 보낸다 */
+export function setFast(on) {
+  posMs = on ? POS_FAST_MS : POS_MS;
+}
 
 export function join(sid, planetId, character) {
   const moved = me?.planetId !== planetId;
-  me = { type: 'state', sid, planetId, character, pos: null, moving: false, emote: null, emoteAt: 0 };
+  // 같은 별에서 옷만 바뀐 경우엔 하던 술래잡기(tag)를 그대로 둔다
+  me = { type: 'state', sid, planetId, character, pos: null, moving: false, emote: null, emoteAt: 0, tag: moved ? null : (me?.tag ?? null) };
   if (cloudEnabled && moved) {
     // 다른 별로 왔으면 그 별의 방을 새로 듣는다 (앞 별 친구들은 지운다)
     for (const k of [...peers.keys()]) if (!peers.get(k).bot) peers.delete(k);
@@ -57,8 +65,8 @@ export function update(patch) {
   Object.assign(me, patch);
   if (!cloudEnabled) return bc?.postMessage({ ...me, t: Date.now() });
   const urgent = Object.keys(patch).some((k) => !FAST.has(k));
-  if (urgent || Date.now() - lastSend >= POS_MS) sendDiff();
-  else if (!posTimer) posTimer = setTimeout(sendDiff, POS_MS - (Date.now() - lastSend));
+  if (urgent || Date.now() - lastSend >= posMs) sendDiff();
+  else if (!posTimer) posTimer = setTimeout(sendDiff, posMs - (Date.now() - lastSend));
 }
 
 function sendFull() {

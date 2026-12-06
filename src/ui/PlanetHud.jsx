@@ -12,6 +12,8 @@ import ZoomButtons from './ZoomButtons';
 import { getSettings, onSettings } from '../store/classSettings';
 import { ClassGoalChip } from './ClassGoal';
 import { princeToday } from '../engine/princeQuest';
+import TagPlay, { TagDock } from './TagHud';
+import { useTag } from '../store/useTag';
 
 const EMOTES = ['👋', '❤️', '⭐', '😄', '🎉'];
 
@@ -60,6 +62,7 @@ export default function PlanetHud({ ownerId, onEmote }) {
   const progress = !done && profile ? (loadProgress(profile.sid)?.results.length ?? 0) : 0;
   const decorating = isMine && mode === 'decorate';
   const [picking, setPicking] = useState(false);
+  const playing = useTag((s) => s.phase !== 'idle'); // 술래잡기 중
   // 내 별에 돌아오면 그사이 받은 하트를 알려 준다
   useEffect(() => {
     if (!isMine) return;
@@ -81,6 +84,7 @@ export default function PlanetHud({ ownerId, onEmote }) {
   return (
     <>
       <TopBar />
+      {!playing && (
       <div className="hud-top">
         <div className="hud-title rise" key={ownerId}>
           <p className="hud-kicker">{isMine ? '나의 작은 별' : '놀러 온 별'}</p>
@@ -92,6 +96,7 @@ export default function PlanetHud({ ownerId, onEmote }) {
           {isMine && <ClassGoalChip />}
         </div>
       </div>
+      )}
 
       {decorating ? (
         <DecorPanel
@@ -100,6 +105,12 @@ export default function PlanetHud({ ownerId, onEmote }) {
             setMode('walk');
           }}
         />
+      ) : playing ? (
+        <>
+          <EmoteBar onEmote={onEmote} />
+          <ZoomButtons wheel />
+          <TagPlay />
+        </>
       ) : (
         <>
           <EmoteBar onEmote={onEmote} />
@@ -141,6 +152,7 @@ export default function PlanetHud({ ownerId, onEmote }) {
                 ) : (
                   <span className="chip locked">🔒 지금은 여행 시간이 아니에요</span>
                 )}
+                <TagDock ownerId={ownerId} />
               </>
             ) : (
               <>
@@ -148,6 +160,7 @@ export default function PlanetHud({ ownerId, onEmote }) {
                   {canGiveHeart(ownerId) ? '❤️ 하트 남기기' : '❤️ 하트 보냄'}
                 </button>
                 {travelOpen && <button className="btn" onClick={() => setPicking(true)}>🚀 여행</button>}
+                <TagDock ownerId={ownerId} />
                 <button className="btn" onClick={() => startWarp(profile.sid)}>🏠 내 별로</button>
               </>
             )}
