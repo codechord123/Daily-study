@@ -425,7 +425,7 @@ export default function TeacherView() {
           <button id="tag-open" className={`toggle ${settings.tagOpen !== false ? 'on' : ''}`} onClick={() => setSettings({ tagOpen: settings.tagOpen === false })} aria-pressed={settings.tagOpen !== false}>
             <span />
           </button>
-          <span className="muted">{settings.tagOpen !== false ? '오늘 미션을 끝낸 학생은 같은 별에 모인 친구들과 술래잡기를 할 수 있어요' : '술래잡기가 잠겨 있어요 (하던 판도 바로 끝나요)'}</span>
+          <span className="muted">{settings.tagOpen !== false ? '오늘 미션과 오답 노트(오늘 다시 볼 문제까지)를 모두 푼 학생은 같은 별에 모인 친구들과 술래잡기를 할 수 있어요' : '술래잡기가 잠겨 있어요 (하던 판도 바로 끝나요)'}</span>
 
           <label htmlFor="free-decor">무료 꾸미기 (시험용)</label>
           <button id="free-decor" className={`toggle ${settings.freeDecor ? 'on' : ''}`} onClick={() => setSettings({ freeDecor: !settings.freeDecor })} aria-pressed={settings.freeDecor}>
