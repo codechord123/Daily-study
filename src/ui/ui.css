@@ -64,6 +64,8 @@
 .emote-btn { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; font-size: 24px; cursor: pointer; transition: transform 140ms var(--ease-soft); }
 .emote-btn:hover { background: rgba(255,255,255,.08); }
 .emote-btn:active { transform: scale(.85); }
+.jump-btn { margin-top: 2px; border-top: 1px solid rgba(255,255,255,.14); border-radius: 0 0 999px 999px; }
+.jump-btn:active { transform: translateY(-6px) scale(.95); }
 .emote-btn:disabled { opacity: .45; }
 
 /* 3D 위 이름표·말풍선 */
@@ -1325,3 +1327,63 @@ em.neg { font-style: normal; font-weight: 800; color: #d6336c; text-decoration: 
 .q-sub.is-neg { font-size: 19px; font-weight: 700; color: var(--ink-dark); }
 .t-peek-sub { font-weight: 700; }
 .t-peek em.neg { color: #ff8fb0; }
+
+/* ================= 별 술래잡기 ================= */
+.btn-tag { color: #ffc2cb; }
+.dock .btn-tag.is-locked { color: var(--ink-muted); }
+.tag-invite-row { flex-basis: 100%; display: flex; justify-content: center; order: -1; }
+.tag-invite {
+  display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px; border-radius: 999px;
+  border: 1px solid rgba(255,90,110,.7); background: rgba(60,20,52,.88); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  box-shadow: 0 0 18px rgba(255,90,110,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: prince-bob 2.4s ease-in-out infinite;
+}
+.tag-invite b { display: block; font-size: 16px; color: #ffd0d6; }
+.tag-invite small { font-size: 13px; color: var(--ink-muted); }
+.tag-invite-icon { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #ff5a6e; font-size: 22px; }
+
+.tag-status {
+  position: absolute; left: var(--s-5); top: calc(var(--s-5) + env(safe-area-inset-top));
+  padding: 12px 18px; border-radius: var(--r-md); max-width: min(46vw, 420px); pointer-events: none;
+}
+.tag-status p { margin: 0; }
+.tag-kicker { font-size: 14px; color: var(--ink-muted); }
+.tag-kicker b { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.tag-kicker b.tag-hurry { color: var(--bad); }
+.tag-status .tag-big { margin: 2px 0; font-family: var(--font-title); font-weight: 700; font-size: clamp(18px, 3vw, 24px); line-height: 1.3; word-break: keep-all; }
+.tag-sub { font-size: 14px; color: var(--ink-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; word-break: keep-all; }
+.tag-status.is-it { border-color: rgba(255,90,110,.8); box-shadow: 0 0 24px rgba(255,90,110,.35); }
+.tag-status.is-it .tag-big, .tag-status.is-near .tag-big { color: #ffb3bd; }
+.tag-status.is-near { border-color: rgba(255,90,110,.6); animation: tag-shake .5s ease-in-out infinite; }
+@keyframes tag-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.tag-it-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff5a6e; box-shadow: 0 0 8px #ff5a6e; }
+
+.tag-msg { position: absolute; left: 0; right: 0; top: 24%; display: flex; justify-content: center; pointer-events: none; }
+.tag-msg-in { display: grid; justify-items: center; gap: 8px; text-align: center; animation: pop 380ms var(--ease-soft) both; }
+.tag-msg b { font-family: var(--font-title); font-size: clamp(36px, 8vw, 68px); line-height: 1.1; color: #fff; text-shadow: 0 0 24px rgba(255,90,110,.85), 0 4px 18px rgba(0,0,0,.5); }
+.tag-msg small { font-size: 16px; padding: 6px 14px; border-radius: 999px; background: rgba(10,12,40,.72); color: var(--ink); }
+
+.tag-quit { position: absolute; right: var(--s-5); bottom: calc(var(--s-6) + env(safe-area-inset-bottom)); background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+.tag-result { width: min(440px, 100%); padding: var(--s-5); display: grid; gap: 10px; text-align: center; background: rgba(18,22,60,.97); }
+.tag-result h2 { margin: 0; font-size: 28px; }
+.tag-result-icon { font-size: 44px; line-height: 1; }
+.tag-result-sub { justify-content: center; }
+.tag-rank { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; max-height: 46vh; overflow: auto; text-align: left; }
+.tag-rank li { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.tag-rank li.is-me { background: rgba(255,215,106,.16); box-shadow: inset 0 0 0 1px rgba(255,215,106,.5); }
+.tag-rank-n { font-size: 20px; text-align: center; }
+.tag-rank-name { font-size: 16px; }
+.tag-rank-stat { font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
+.tag-result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+
+.name-tag.is-it { background: #ff5a6e; color: #fff; border-color: transparent; box-shadow: 0 0 14px rgba(255,90,110,.7); font-weight: 700; }
+.name-tag.is-bot { border-color: rgba(111,243,255,.45); }
+
+@media (max-width: 640px) {
+  .tag-status { left: var(--s-4); top: calc(72px + env(safe-area-inset-top)); max-width: calc(100% - 32px); padding: 10px 14px; }
+  .tag-quit { right: var(--s-4); }
+  .tag-msg { top: 30%; }
+  .tag-rank-stat { font-size: 12px; }
+}
+.name-tag.tag-gone { display: none; }
