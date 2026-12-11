@@ -284,7 +284,7 @@ export default function TagPlay() {
           <button className="btn tag-quit" onClick={() => useTag.getState().quit()}>
             그만하기
           </button>
-          <p className="walk-hint">조이스틱이나 화살표 키로 달려요 · 별을 눌러도 걸어가요</p>
+          <p className="walk-hint">조이스틱이나 화살표 키로 달려요 · 스페이스나 🦘로 점프 · 별을 눌러도 걸어가요</p>
         </>
       )}
       {s.phase === 'result' && <TagResults s={s} />}

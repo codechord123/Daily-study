@@ -12,6 +12,7 @@ import { priceOf } from '../store/classSettings';
 import Character from './Character';
 import { latLonToVec, vecToLatLon, lookAlongSurface, stepToward, surfaceQuaternion } from './sphere';
 import { PLANET_RADIUS, NEON } from '../theme/tokens';
+import { jumpInput, requestJump, jumpHeight, shadowScale, JUMP_TIME } from './jump';
 import { createRig, rigDrag, rigUpdate, rigAdopt } from './cameraRig';
 import * as presence from '../services/presence';
 import { useGame, todayKey } from '../store/useGame';
@@ -85,6 +86,9 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
   const moving = useRef(false);
   const keys = useRef({});
   const lastSent = useRef(0);
+  const shadow = useRef();
+  const jumpAt = useRef(-99); // 뛴 시각(장면 시계, 초)
+  const jumpSeen = useRef(jumpInput.req); // 처리한 점프 요청
   const { camera, size, gl } = useThree();
   // 별 위 카메라 (멀리 보기 ↔ 따라가기를 하나로). 처음엔 멀리서 날아 들어온다
   const rig = useRef(null);
@@ -102,6 +106,11 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
     const down = (e) => {
       if (e.target.tagName === 'INPUT') return;
       keys.current[e.key] = true;
+      // 스페이스: 점프 (버튼에 초점이 있으면 그 버튼을 누르는 것으로 둔다)
+      if (e.key === ' ' && !e.repeat && !/^(TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) {
+        e.preventDefault();
+        requestJump();
+      }
     };
     const up = (e) => (keys.current[e.key] = false);
     window.addEventListener('keydown', down);
@@ -163,6 +172,15 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
   useFrame((state, dt) => {
     const posing = inMission || lookFocus;
     const k = posing ? {} : keys.current;
+    const now = state.clock.elapsedTime;
+    // 점프: 새 요청이 있고 땅에 있으면 뛴다 (미션·내 모습 보기 중엔 무시)
+    if (jumpInput.req !== jumpSeen.current) {
+      jumpSeen.current = jumpInput.req;
+      if (!posing && now - jumpAt.current >= JUMP_TIME) {
+        jumpAt.current = now;
+        presence.update({ jumpAt: Date.now() });
+      }
+    }
     if (posing) {
       // 어린왕자 그림처럼: 카메라에서 봤을 때 별 꼭대기로 걸어가 선다
       const camDir = camera.position.clone().normalize();
@@ -269,7 +287,9 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
     } else if (f?.kind === 'complete' && age < 2.4) {
       hop = Math.abs(Math.sin(age * Math.PI * 2.5)) * 0.35; // 신나서 콩콩
     }
-    r.position.y = hop;
+    const jh = jumpHeight(now - jumpAt.current);
+    r.position.y = hop + jh;
+    if (shadow.current) shadow.current.scale.setScalar(shadowScale(jh, 0.46));
     r.rotation.y = spinY;
     r.rotation.z = tiltZ;
 
@@ -296,7 +316,6 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
     }
 
     // 실시간 위치 전송: 초당 5회 (술래잡기 중엔 10회)
-    const now = state.clock.elapsedTime;
     if (now - lastSent.current > (game ? 0.1 : 0.2)) {
       lastSent.current = now;
       presence.update({ pos: p.toArray().map((v) => +v.toFixed(2)), moving: moving.current });
@@ -305,7 +324,7 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
 
   return (
     <group ref={group}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} material={blobShadow()} scale={0.46} renderOrder={1}>
+      <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} material={blobShadow()} scale={0.46} renderOrder={1}>
         <planeGeometry args={[1, 1]} />
       </mesh>
       <TagRing role={role} />
@@ -391,6 +410,9 @@ function Peer({ sid, ghost }) {
   const cur = useRef(null);
   const facing = useRef(new THREE.Vector3(0, 0, 1));
   const moving = useRef(false);
+  const lift = useRef(); // 점프할 때 캐릭터만 띄운다 (그림자는 땅에)
+  const shadow = useRef();
+  const jump = useRef({ seen: presence.getPeer(sid)?.jumpAt ?? 0, at: -99 }); // 들어올 때 이미 지난 점프는 다시 뛰지 않는다
   const [info, setInfo] = useState(() => presence.getPeer(sid));
   const nick = studentById(sid)?.nickname;
   const role = useTag((s) => s.roles[sid]);
@@ -406,9 +428,19 @@ function Peer({ sid, ghost }) {
     [sid],
   );
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     const p = presence.getPeer(sid);
     if (!p?.pos || !group.current) return;
+    // 친구가 뛰었으면 받은 때부터 같은 모양으로 뛴다
+    const t = state.clock.elapsedTime;
+    const j = jump.current;
+    if (p.jumpAt && p.jumpAt !== j.seen) {
+      j.seen = p.jumpAt;
+      j.at = t;
+    }
+    const jh = jumpHeight(t - j.at);
+    if (lift.current) lift.current.position.y = jh;
+    if (shadow.current) shadow.current.scale.setScalar(shadowScale(jh, 0.46));
     const target = new THREE.Vector3().fromArray(p.pos).normalize();
     if (!cur.current) cur.current = target.clone();
     const prev = cur.current.clone();
@@ -427,7 +459,7 @@ function Peer({ sid, ghost }) {
   return (
     <group ref={group} visible={false}>
       {!ghost && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} material={blobShadow()} scale={0.46} renderOrder={1}>
+        <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} material={blobShadow()} scale={0.46} renderOrder={1}>
           <planeGeometry args={[1, 1]} />
         </mesh>
       )}
@@ -437,7 +469,9 @@ function Peer({ sid, ghost }) {
           <meshBasicMaterial color="#cfe9ff" transparent opacity={0.35} />
         </mesh>
       ) : (
-        <Character scale={CHAR_SCALE} look={info.character} movingRef={moving} name={tagName(role, nick)} tagClass={role === 'it' ? 'is-it' : undefined} emote={info.emote} emoteAt={info.emoteAt} />
+        <group ref={lift}>
+          <Character scale={CHAR_SCALE} look={info.character} movingRef={moving} name={tagName(role, nick)} tagClass={role === 'it' ? 'is-it' : undefined} emote={info.emote} emoteAt={info.emoteAt} />
+        </group>
       )}
       {!ghost && <TagRing role={role} />}
     </group>

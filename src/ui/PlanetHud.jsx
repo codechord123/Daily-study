@@ -14,6 +14,7 @@ import { ClassGoalChip } from './ClassGoal';
 import { princeToday } from '../engine/princeQuest';
 import TagPlay, { TagDock } from './TagHud';
 import { useTag } from '../store/useTag';
+import { requestJump } from '../three/jump';
 
 const EMOTES = ['👋', '❤️', '⭐', '😄', '🎉'];
 
@@ -47,6 +48,10 @@ function EmoteBar({ onEmote }) {
           {e}
         </button>
       ))}
+      {/* 점프는 이모트와 달리 연타해도 된다 (땅에 닿아야 다시 뛴다) */}
+      <button className="emote-btn jump-btn" onClick={requestJump} aria-label="점프" title="점프 (스페이스 키)">
+        🦘
+      </button>
     </div>
   );
 }
@@ -166,7 +171,7 @@ export default function PlanetHud({ ownerId, onEmote }) {
             )}
           </div>
           {picking && <TravelSheet here={ownerId} onClose={() => setPicking(false)} />}
-          <p className="walk-hint">별을 누르면 그곳으로 걸어가요 · 끌어서 별을 돌려 봐요</p>
+          <p className="walk-hint">별을 누르면 그곳으로 걸어가요 · 스페이스나 🦘로 점프 · 끌어서 별을 돌려 봐요</p>
         </>
       )}
     </>
