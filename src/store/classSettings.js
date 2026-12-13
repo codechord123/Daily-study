@@ -8,7 +8,7 @@ const DEFAULTS = {
   // 선생님이 고른 단원 안에서만 무작위로 낸다 (날짜로 진도를 계산하지 않음). 처음 값은 지금 문항이 있는 단원
   override: { math: [2], english: [0, 1, 2, 3, 4], korean: [2], social: [2], science: [0] },
   travelOpen: true,
-  tagOpen: true, // 별 술래잡기 (미션을 끝낸 학생만)
+  tagOpen: true, // 별 술래잡기 (오늘 미션·오답 노트·오늘 다시 볼 문제까지 모두 푼 학생만)
   teacherPin: '0000',
   blocked: [],
   classGoal: null, // { target, reward } 우리 반 주간 목표

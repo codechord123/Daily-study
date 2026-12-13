@@ -8,14 +8,31 @@ import { getSettings, onSettings } from '../store/classSettings';
 import { useTag, tagLive, nameOf, posOf } from '../store/useTag';
 import { TAG, clock, ranking, arc } from '../engine/tagRules';
 import { webglAvailable } from './SceneGuard';
+import { openNotes, activeReviews } from '../engine/blocking';
+import { dueReviews, onLearnChange } from '../store/learnStore';
 
 let gl3d = null;
 const has3d = () => (gl3d ??= webglAvailable());
 const JOY_R = 52; // 조이스틱이 움직이는 반경(px)
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-/** 오늘의 미션을 끝낸 학생만 (선생님은 언제나) */
-export const canTag = (profile) => profile?.sid === 'teacher' || profile?.lastMissionDate === todayKey();
+/**
+ * 술래잡기를 아직 못 하는 까닭 (null 이면 할 수 있음). 선생님은 언제나 할 수 있다.
+ * 오늘의 미션 → 오답 노트 → 오늘 다시 볼 문제까지 모두 풀어야 한다 (문제 정거장 배지와 같은 기준)
+ */
+export function tagLock(profile) {
+  if (!profile || profile.sid === 'teacher') return null;
+  if (profile.lastMissionDate !== todayKey()) return 'mission';
+  if (openNotes(profile.wrongNotes).length) return 'notes';
+  if (activeReviews(dueReviews(profile.sid, 99)).length) return 'review';
+  return null;
+}
+export const canTag = (profile) => !tagLock(profile);
+const LOCK_TEXT = {
+  mission: '오늘의 미션을 끝내면',
+  notes: '오답 노트를 모두 풀면',
+  review: '오늘 다시 볼 문제까지 풀면',
+};
 
 /** 선생님 설정: 술래잡기 켜짐 */
 export function useTagOpen() {
@@ -42,7 +59,13 @@ export function josa(word, withFinal, withoutFinal) {
 const iga = (w) => josa(w, '이', '가');
 const eulreul = (w) => josa(w, '을', '를');
 
-const lockedToast = () => useUI.getState().showToast('오늘의 미션을 끝내면 술래잡기를 할 수 있어요 ✦');
+const lockedToast = (why) => useUI.getState().showToast(`${LOCK_TEXT[why] ?? LOCK_TEXT.mission} 술래잡기를 할 수 있어요 ✦ (🛰 문제 정거장)`);
+
+/** 다시 보기 문제를 풀면 잠금이 바로 풀리게 학습 기록이 바뀔 때 다시 그린다 */
+function useLearnTick() {
+  const [, tick] = useReducer((x) => x + 1, 0);
+  useEffect(() => onLearnChange(tick), []);
+}
 
 /** 별 아래 버튼 줄: 🏃 술래잡기 (친구가 연 판이 있으면 '같이 하기') */
 export function TagDock({ ownerId }) {
@@ -50,18 +73,20 @@ export function TagDock({ ownerId }) {
   const invite = useTag((s) => s.invite);
   const open = useTagOpen();
   useTicker(500, !!invite);
+  useLearnTick();
   if (!open || !has3d()) return null;
-  const ok = canTag(profile);
+  const why = tagLock(profile);
+  const ok = !why;
   if (invite) {
     const left = invite.s - serverNow();
     return (
       <div className="tag-invite-row">
-        <button className="tag-invite" onClick={() => (ok ? useTag.getState().join(ownerId, profile.sid) : lockedToast())}>
+        <button className="tag-invite" onClick={() => (ok ? useTag.getState().join(ownerId, profile.sid) : lockedToast(why))}>
           <span className="tag-invite-icon" aria-hidden>🏃</span>
           <span>
             <b>{iga(nameOf(invite.by))} 술래잡기를 열었어요!</b>
             <small>
-              {ok ? '눌러서 같이 하기' : '🔒 미션을 끝내면 같이 할 수 있어요'} · {invite.players}명{left > 0 ? ` · ${Math.ceil(left / 1000)}초 뒤 시작` : ' · 하는 중'}
+              {ok ? '눌러서 같이 하기' : `🔒 ${LOCK_TEXT[why]} 같이 할 수 있어요`} · {invite.players}명{left > 0 ? ` · ${Math.ceil(left / 1000)}초 뒤 시작` : ' · 하는 중'}
             </small>
           </span>
         </button>
@@ -69,7 +94,7 @@ export function TagDock({ ownerId }) {
     );
   }
   return (
-    <button className={`btn btn-tag ${ok ? '' : 'is-locked'}`} onClick={() => (ok ? useTag.getState().start(ownerId, profile.sid) : lockedToast())}>
+    <button className={`btn btn-tag ${ok ? '' : 'is-locked'}`} onClick={() => (ok ? useTag.getState().start(ownerId, profile.sid) : lockedToast(why))}>
       {ok ? '🏃' : '🔒'} 술래잡기
     </button>
   );
