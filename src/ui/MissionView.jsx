@@ -235,7 +235,11 @@ export default function MissionView() {
     const blocked = blockedSet(); // 선생님이 뺀 문제는 어디서도 내지 않는다
     // 오답 노트 (과목을 고르면 그 과목만), 또는 문제 정거장의 '다시 보기' 미리 풀기
     if (mode === 'review' && missionMode.source === 'queue')
-      return activeReviews(dueReviews(profile.sid, 10), blocked).filter((e) => (!missionMode.subject || e.q.subject === missionMode.subject)).map((e, i) => ({ ...e.q, id: i, review: true }));
+      // 선생님이 뺀 문제·다른 과목을 먼저 거른 뒤 10개를 고른다 (먼저 자르면 남은 문제가 있어도 적게 나온다)
+      return activeReviews(dueReviews(profile.sid, 99), blocked)
+        .filter((e) => !missionMode.subject || e.q.subject === missionMode.subject)
+        .slice(0, 10)
+        .map((e, i) => ({ ...e.q, id: i, review: true }));
     if (mode === 'review')
       return openNotes(profile.wrongNotes, blocked)
         .filter((n) => !missionMode.subject || n.q.subject === missionMode.subject)

@@ -27,6 +27,12 @@ export function tagLock(profile) {
   if (activeReviews(dueReviews(profile.sid, 99)).length) return 'review';
   return null;
 }
+/** 남은 개수 (잠긴 버튼을 누르면 알려 준다) */
+function lockLeft(profile, why) {
+  if (why === 'notes') return openNotes(profile.wrongNotes).length;
+  if (why === 'review') return activeReviews(dueReviews(profile.sid, 99)).length;
+  return 0;
+}
 export const canTag = (profile) => !tagLock(profile);
 const LOCK_TEXT = {
   mission: '오늘의 미션을 끝내면',
@@ -59,7 +65,12 @@ export function josa(word, withFinal, withoutFinal) {
 const iga = (w) => josa(w, '이', '가');
 const eulreul = (w) => josa(w, '을', '를');
 
-const lockedToast = (why) => useUI.getState().showToast(`${LOCK_TEXT[why] ?? LOCK_TEXT.mission} 술래잡기를 할 수 있어요 ✦ (🛰 문제 정거장)`);
+const LEFT_TEXT = { notes: '오답 노트', review: '오늘 다시 볼 문제' };
+const lockedToast = (why, profile) => {
+  const n = lockLeft(profile, why);
+  const left = n ? ` · ${LEFT_TEXT[why]} ${n}개 남았어요` : '';
+  useUI.getState().showToast(`${LOCK_TEXT[why] ?? LOCK_TEXT.mission} 술래잡기를 할 수 있어요 ✦${left} (🛰 문제 정거장)`);
+};
 
 /** 다시 보기 문제를 풀면 잠금이 바로 풀리게 학습 기록이 바뀔 때 다시 그린다 */
 function useLearnTick() {
@@ -81,7 +92,7 @@ export function TagDock({ ownerId }) {
     const left = invite.s - serverNow();
     return (
       <div className="tag-invite-row">
-        <button className="tag-invite" onClick={() => (ok ? useTag.getState().join(ownerId, profile.sid) : lockedToast(why))}>
+        <button className="tag-invite" onClick={() => (ok ? useTag.getState().join(ownerId, profile.sid) : lockedToast(why, profile))}>
           <span className="tag-invite-icon" aria-hidden>🏃</span>
           <span>
             <b>{iga(nameOf(invite.by))} 술래잡기를 열었어요!</b>
@@ -94,7 +105,7 @@ export function TagDock({ ownerId }) {
     );
   }
   return (
-    <button className={`btn btn-tag ${ok ? '' : 'is-locked'}`} onClick={() => (ok ? useTag.getState().start(ownerId, profile.sid) : lockedToast(why))}>
+    <button className={`btn btn-tag ${ok ? '' : 'is-locked'}`} onClick={() => (ok ? useTag.getState().start(ownerId, profile.sid) : lockedToast(why, profile))}>
       {ok ? '🏃' : '🔒'} 술래잡기
     </button>
   );
