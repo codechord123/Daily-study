@@ -277,7 +277,13 @@ function net(cells, L = [1, 1, 1], opt = {}) {
   };
   const perimeter = Math.round(outer.reduce((t, x) => t + Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]), 0) * 100) / 100;
   const par = (i, j) => info[i].n.every((x, k) => x === -info[j].n[k]);
-  return { body, ok: fd.ok, info, meet, mates, dist, perimeter, par, h: opt.h ?? 220, segName, loop };
+  // 칸(면)의 이름: 네 모서리가 모두 둘레 위에 있으면 꼭짓점 이름으로 (왼쪽 위부터 시계 방향)
+  const faceName = (i) => {
+    const c = info[i];
+    const ns = [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]].map(nameOf);
+    return ns.every(Boolean) ? ns.join('') : null;
+  };
+  return { body, ok: fd.ok, info, meet, mates, dist, perimeter, par, h: opt.h ?? 220, segName, loop, faceName };
 }
 const netFig = (cells, L, opt) => {
   const r = net(cells, L, opt);
@@ -752,6 +758,402 @@ add1(q(B, 2, 'choice', {
   prompt: '직육면체의 전개도에 대한 설명으로 알맞지 않은 것은?',
   choices: ['마주 보는 면끼리는 모양과 크기가 달라도 된다', '잘린 모서리는 실선, 잘리지 않은 모서리는 점선으로 그린다', '서로 마주 보는 면이 3쌍 있다', '접었을 때 겹치는 면이 없어야 한다'],
   explain: '접으면 마주 보는 면이 되는 두 면은 모양과 크기가 같아야(합동이어야) 해요.',
+}));
+
+/* =================================================================
+ * 더 만든 문제 (53번부터): 같은 유형을 수·그림·전개도 모양을 바꿔 늘리고, 빠진 유형을 더함
+ * ================================================================= */
+const polyFig = (pts, b) => {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const s = Math.min(b[2] / (Math.max(...xs) - Math.min(...xs)), b[3] / (Math.max(...ys) - Math.min(...ys)), 24);
+  const ox = b[0] + (b[2] - (Math.max(...xs) - Math.min(...xs)) * s) / 2;
+  const oy = b[1] + (b[3] - (Math.max(...ys) - Math.min(...ys)) * s) / 2;
+  const P = pts.map(([x, y]) => `${f1(ox + (x - Math.min(...xs)) * s)},${f1(oy + (Math.max(...ys) - y) * s)}`);
+  return { body: `<polygon points="${P.join(' ')}" fill="#dbeafe" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` };
+};
+const E = (a) => `모서리 ${a}`;
+
+/* ----- 6. 더: 직육면체와 정육면체 ----- */
+section('6. 더 풀어 보기 — 직육면체와 정육면체');
+add1(q(A, 1, 'choice', {
+  prompt: '정육면체의 면은 어떤 모양일까요?',
+  choices: ['정사각형', '정사각형이 아닌 직사각형', '사다리꼴', '평행사변형'],
+  explain: '정육면체는 크기가 같은 정사각형 6개로 둘러싸여 있어요.',
+}));
+{
+  const svg = row(
+    [
+      (b) => polyFig([[0, 0], [5, 0], [5, 3], [0, 3]], b),
+      (b) => polyFig([[0, 0], [5, 0], [3.8, 3], [1.2, 3]], b),
+      (b) => polyFig([[0, 0], [3, 0], [3, 3], [0, 3]], b),
+      (b) => polyFig([[0, 0], [4, 0], [5.2, 3], [1.2, 3]], b),
+    ],
+    ['가', '나', '다', '라'],
+    120,
+  );
+  add1(q(A, 2, 'choice', {
+    svg,
+    prompt: '직육면체의 한 면이 될 수 있는 모양을 모두 고른 것은?',
+    choices: ['가, 다', '가', '가, 나, 다', '다, 라'],
+    explain: '직육면체의 면은 모두 직사각형이에요. 가는 직사각형, 다는 정사각형(직사각형)이에요. 나는 사다리꼴, 라는 평행사변형이라 될 수 없어요.',
+  }));
+}
+add1(q(A, 2, 'choice', {
+  passage: '윤아: 직육면체는 정육면체라고 할 수 있어.\n지원: 직육면체와 정육면체는 면, 모서리, 꼭짓점의 수가 같아.',
+  prompt: '잘못 말한 사람은 누구일까요?',
+  choices: ['윤아', '지원', '둘 다 바르게 말했어요', '둘 다 잘못 말했어요'],
+  explain: '정육면체는 직육면체라고 할 수 있지만, 직육면체는 모든 면이 정사각형이 아닐 수 있어서 정육면체라고 할 수 없어요. 지원이의 말은 맞아요.',
+}));
+add1(q(A, 1, 'number', {
+  svg: boxFig(3, 3, 3, { dims: [['ㄴ', 'ㄷ', '5cm']], maxScale: 30 }),
+  prompt: '한 모서리가 5cm인 정육면체의 모든 모서리의 길이의 합은 몇 cm일까요? (cm)',
+  answer: 60,
+  explain: '정육면체의 모서리 12개는 길이가 모두 5cm예요. 5×12=60(cm)이에요.',
+}));
+add1(q(A, 2, 'number', {
+  prompt: '모든 모서리의 길이의 합이 72cm인 정육면체가 있어요. 한 모서리의 길이는 몇 cm일까요? (cm)',
+  answer: 6,
+  explain: '정육면체의 모서리는 12개이고 길이가 모두 같아요. 72÷12=6(cm)이에요.',
+}));
+add1(q(A, 2, 'number', {
+  svg: boxFig(8, 3, 5, { dims: [['ㄴ', 'ㄷ', '8cm'], ['ㅇ', 'ㅅ', '3cm'], ['ㄷ', 'ㅅ', '5cm']] }),
+  prompt: '직육면체의 모든 모서리의 길이의 합은 몇 cm일까요? (cm)',
+  answer: 64,
+  explain: '8cm, 3cm, 5cm인 모서리가 4개씩 있어요. (8+3+5)×4=64(cm)예요.',
+}));
+add1(q(A, 3, 'number', {
+  svg: boxFig(9, 2, 4, { dims: [['ㄴ', 'ㄷ', '9cm'], ['ㅇ', 'ㅅ', '?cm'], ['ㄷ', 'ㅅ', '4cm']] }),
+  prompt: '직육면체의 모든 모서리의 길이의 합이 60cm예요. 높이는 몇 cm일까요? (cm)',
+  answer: 2,
+  hint: '세 모서리의 길이를 더한 값을 먼저 구해요',
+  explain: '60÷4=15이므로 9+□+4=15예요. □=15−13=2(cm)예요.',
+}));
+add1(q(A, 1, 'number', {
+  prompt: '직육면체의 꼭짓점의 수와 면의 수를 더하면 몇 개일까요? (개)',
+  answer: 14,
+  explain: '꼭짓점은 8개, 면은 6개예요. 8+6=14(개)예요.',
+}));
+add1(q(A, 1, 'ox', {
+  prompt: '직육면체의 면은 모두 직사각형이에요.',
+  answer: true,
+  explain: '직육면체는 직사각형 6개로 둘러싸인 도형이에요.',
+}));
+add1(q(A, 2, 'ox', {
+  prompt: '정육면체와 직육면체는 꼭짓점의 수가 서로 달라요.',
+  answer: false,
+  explain: '둘 다 꼭짓점이 8개, 모서리가 12개, 면이 6개로 같아요.',
+}));
+
+/* ----- 7. 더: 겨냥도 ----- */
+section('7. 더 풀어 보기 — 겨냥도');
+add1(q(B, 2, 'choice', {
+  svg: boxFig(5, 3, 3.5, { bad: { flip: '2-6' } }),
+  prompt: '직육면체의 겨냥도에서 잘못 그린 모서리는?',
+  choices: [E('ㄹㅇ'), E('ㄱㅁ'), E('ㄷㅅ'), E('ㅁㅇ')],
+  explain: '모서리 ㄹㅇ은 앞에서 보이는 모서리인데 점선으로 그렸어요. 보이는 모서리는 실선으로 그려야 해요.',
+}));
+add1(q(B, 2, 'choice', {
+  svg: boxFig(5, 3, 3.5, { bad: { flip: '0-4' } }),
+  prompt: '직육면체의 겨냥도에서 잘못 그린 모서리는?',
+  choices: [E('ㄴㅂ'), E('ㅂㅅ'), E('ㅁㅂ'), E('ㄴㄷ')],
+  explain: '모서리 ㄴㅂ은 보이지 않는 모서리인데 실선으로 그렸어요. 보이지 않는 모서리는 점선으로 그려야 해요.',
+}));
+add1(q(B, 1, 'number', {
+  svg: BOX({ names: false, h: 170 }),
+  prompt: '겨냥도에서 보이는 면의 수와 보이지 않는 모서리의 수를 더하면 몇 개일까요? (개)',
+  answer: 6,
+  explain: '보이는 면은 3개, 보이지 않는 모서리는 3개예요. 3+3=6(개)이에요.',
+}));
+add1(q(B, 2, 'choice', {
+  svg: BOX({ names: false, h: 170 }),
+  passage: '㉠ 보이는 면의 수\n㉡ 보이는 모서리의 수\n㉢ 보이지 않는 꼭짓점의 수',
+  prompt: '개수가 많은 것부터 차례대로 쓴 것은?',
+  choices: ['㉡, ㉠, ㉢', '㉠, ㉡, ㉢', '㉡, ㉢, ㉠', '㉢, ㉠, ㉡'],
+  explain: '보이는 모서리 9개, 보이는 면 3개, 보이지 않는 꼭짓점 1개예요. 많은 것부터 ㉡, ㉠, ㉢이에요.',
+}));
+add1(q(B, 2, 'choice', {
+  svg: BOX(),
+  prompt: '겨냥도에서 보이는 면을 모두 고른 것은?',
+  choices: [`${F('front')}, ${F('right')}, ${F('top')}`, `${F('front')}, ${F('left')}, ${F('top')}`, `${F('back')}, ${F('right')}, ${F('bottom')}`, `${F('front')}, ${F('right')}, ${F('bottom')}`],
+  explain: `실선으로만 둘러싸인 ${F('front')}, ${F('right')}, ${F('top')}이 보이는 면이에요.`,
+}));
+add1(q(B, 1, 'choice', {
+  svg: BOX(),
+  prompt: '겨냥도에서 보이지 않는 모서리는?',
+  choices: [E('ㅂㅅ'), E('ㄷㅅ'), E('ㅁㅇ'), E('ㄱㄴ')],
+  explain: '점선으로 그린 모서리 ㄴㅂ, 모서리 ㅂㅅ, 모서리 ㅁㅂ이 보이지 않는 모서리예요.',
+}));
+add1(q(B, 2, 'number', {
+  svg: boxFig(8, 4, 5, { dims: [['ㄴ', 'ㄷ', '8cm'], ['ㅇ', 'ㅅ', '4cm'], ['ㄷ', 'ㅅ', '5cm']] }),
+  prompt: '겨냥도에서 보이지 않는 모서리의 길이의 합은 몇 cm일까요? (cm)',
+  answer: 17,
+  explain: '보이지 않는 모서리는 모서리 ㅁㅂ(4cm), 모서리 ㅂㅅ(8cm), 모서리 ㄴㅂ(5cm)이에요. 4+8+5=17(cm)이에요.',
+}));
+add1(q(B, 2, 'number', {
+  svg: boxFig(3, 3, 3, { dims: [['ㄴ', 'ㄷ', '6cm']], maxScale: 30 }),
+  prompt: '정육면체의 겨냥도에서 보이지 않는 모서리의 길이의 합은 몇 cm일까요? (cm)',
+  answer: 18,
+  explain: '보이지 않는 모서리는 3개이고 모두 6cm예요. 6×3=18(cm)이에요.',
+}));
+add1(q(B, 3, 'number', {
+  svg: boxFig(5, 3, 4, { dims: [['ㄴ', 'ㄷ', '5cm'], ['ㅇ', 'ㅅ', '3cm'], ['ㄷ', 'ㅅ', '4cm']] }),
+  prompt: '겨냥도에서 보이는 모서리의 길이의 합은 몇 cm일까요? (cm)',
+  answer: 36,
+  hint: '모든 모서리의 합에서 보이지 않는 모서리의 합을 빼요',
+  explain: '모든 모서리의 합은 (5+3+4)×4=48(cm), 보이지 않는 모서리의 합은 5+3+4=12(cm)예요. 48−12=36(cm)이에요.',
+}));
+
+/* ----- 8. 더: 직육면체의 성질 ----- */
+section('8. 더 풀어 보기 — 직육면체의 성질');
+add1(q(A, 1, 'choice', {
+  svg: BOX(),
+  prompt: `${F('right')}과 평행한 면은?`,
+  choices: [F('left'), F('front'), F('top'), F('bottom')],
+  explain: `${F('right')}과 마주 보는 ${F('left')}이 평행한 면이에요.`,
+}));
+add1(q(A, 2, 'choice', {
+  svg: BOX(),
+  prompt: `${F('bottom')}과 수직인 면이 아닌 것은?`,
+  choices: [F('top'), F('front'), F('back'), F('right')],
+  explain: `${F('bottom')}과 마주 보는 ${F('top')}은 평행한 면이에요. 나머지 4개 면은 수직이에요.`,
+}));
+add1(q(A, 2, 'choice', {
+  svg: BOX(),
+  prompt: '꼭짓점 ㄷ에서 만나는 면을 모두 고른 것은?',
+  choices: [`${F('front')}, ${F('bottom')}, ${F('right')}`, `${F('front')}, ${F('top')}, ${F('right')}`, `${F('back')}, ${F('bottom')}, ${F('right')}`, `${F('front')}, ${F('bottom')}, ${F('left')}`],
+  explain: `점 ㄷ을 꼭짓점으로 가진 ${F('front')}, ${F('bottom')}, ${F('right')}이 만나요. 한 꼭짓점에서는 면 3개가 만나요.`,
+}));
+add1(q(A, 2, 'choice', {
+  svg: BOX({ shade: { [FACES.top]: SHADE, [FACES.right]: SHADE2 } }),
+  prompt: '색칠한 두 면과 동시에 수직인 면끼리 짝지은 것은?',
+  choices: [`${F('front')}, ${F('back')}`, `${F('left')}, ${F('bottom')}`, `${F('front')}, ${F('bottom')}`, `${F('back')}, ${F('left')}`],
+  explain: `${F('top')}과 ${F('right')}이 만나는 모서리 ㄹㅇ의 앞뒤에 있는 ${F('front')}과 ${F('back')}이 두 면과 모두 수직이에요.`,
+}));
+add1(q(A, 2, 'choice', {
+  svg: BOX(),
+  prompt: '모서리 ㄱㄴ에서 만나는 두 면은?',
+  choices: [`${F('front')}, ${F('left')}`, `${F('front')}, ${F('top')}`, `${F('left')}, ${F('bottom')}`, `${F('top')}, ${F('left')}`],
+  explain: `모서리 ㄱㄴ을 가진 면은 ${F('front')}과 ${F('left')}이에요. 한 모서리에서는 두 면이 수직으로 만나요.`,
+}));
+add1(q(A, 3, 'number', {
+  svg: boxFig(6, 3, 4, { dims: [['ㄴ', 'ㄷ', '6cm'], ['ㅇ', 'ㅅ', '3cm'], ['ㄷ', 'ㅅ', '4cm']], shade: { [FACES.top]: SHADE } }),
+  prompt: '색칠한 면과 평행한 면의 모서리의 길이의 합은 몇 cm일까요? (cm)',
+  answer: 20,
+  explain: `색칠한 ${F('top')}과 평행한 ${F('bottom')}은 가로 6cm, 세로 4cm인 직사각형이에요. (6+4)×2=20(cm)이에요.`,
+}));
+add1(q(A, 2, 'choice', {
+  prompt: '직육면체의 성질을 바르게 말한 것은?',
+  choices: ['서로 평행한 두 면은 모양과 크기가 같다', '서로 평행한 면은 모두 4쌍이다', '한 면과 수직인 면은 모두 2개이다', '한 모서리에서 만나는 면은 4개이다'],
+  explain: '평행한 면은 3쌍, 한 면과 수직인 면은 4개, 한 모서리에서 만나는 면은 2개예요. 평행한 두 면은 합동이에요.',
+}));
+add1(q(A, 1, 'number', {
+  prompt: '직육면체에서 한 면과 평행한 면은 몇 개일까요? (개)',
+  answer: 1,
+  explain: '한 면과 평행한 면은 마주 보는 면 1개뿐이에요. 나머지 4개는 수직이에요.',
+}));
+add1(q(A, 1, 'number', {
+  prompt: '주사위에서 서로 평행한 두 면의 눈의 수를 더하면 7이에요. 눈의 수가 2인 면과 평행한 면의 눈의 수는?',
+  answer: 5,
+  explain: '평행한 두 면의 눈의 합이 7이므로 7−2=5예요.',
+}));
+add1(q(A, 3, 'number', {
+  prompt: '주사위에서 서로 평행한 두 면의 눈의 수를 더하면 7이에요. 눈의 수가 3인 면과 수직인 면 중에서 눈의 수가 가장 큰 것은?',
+  answer: 6,
+  hint: '눈 3인 면과 평행한 면을 먼저 빼요',
+  explain: '눈 3과 평행한 면은 눈 4예요. 수직인 면은 1, 2, 5, 6이고 그중 가장 큰 수는 6이에요.',
+}));
+add1(q(A, 3, 'number', {
+  svg: boxFig(6, 3, 4, { dims: [['ㄴ', 'ㄷ', '6cm'], ['ㅇ', 'ㅅ', '3cm'], ['ㄷ', 'ㅅ', '4cm']] }),
+  prompt: '상자를 끈으로 묶었어요. 끈은 6cm인 모서리를 따라 2번, 4cm인 모서리를 따라 2번, 3cm인 모서리를 따라 4번 지나고, 매듭에 20cm를 썼어요. 사용한 끈은 모두 몇 cm일까요? (cm)',
+  answer: 52,
+  explain: '6×2=12, 4×2=8, 3×4=12이므로 상자를 감은 끈은 12+8+12=32(cm)예요. 매듭 20cm를 더하면 52cm예요.',
+}));
+
+/* ----- 9. 더: 정육면체의 전개도 ----- */
+section('9. 더 풀어 보기 — 정육면체의 전개도');
+for (const [key, face, lv] of [['z141', 0, 2], ['s231', 0, 2], ['stairs', 2, 3], ['s33', 1, 3]]) {
+  const n = netFig(NET[key], [1, 1, 1], { faceMarks: FACE_MARK, px: 40 });
+  const p = n.info.findIndex((_, j) => n.par(face, j));
+  const others = n.info.map((_, j) => j).filter((j) => j !== face && j !== p);
+  add1(q(B, lv, 'choice', {
+    svg: n.svg,
+    prompt: `전개도를 접어 정육면체를 만들 때 면 ${FACE_MARK[face]}와 평행한 면은?`,
+    choices: [`면 ${FACE_MARK[p]}`, ...others.slice(0, 3).map((j) => `면 ${FACE_MARK[j]}`)],
+    explain: `접으면 면 ${FACE_MARK[face]}와 면 ${FACE_MARK[p]}가 마주 봐요. 나머지 면은 면 ${FACE_MARK[face]}와 수직이에요.`,
+  }));
+}
+{
+  const n = netFig(NET.s231, [1, 1, 1], { faceMarks: FACE_MARK, px: 40 });
+  const f = 3;
+  const p = n.info.findIndex((_, j) => n.par(f, j));
+  const per = n.info.map((_, j) => j).filter((j) => j !== f && j !== p);
+  const nm = (js) => js.map((j) => `면 ${FACE_MARK[j]}`).join(', ');
+  const swap = [...per.slice(0, 3), p];
+  add1(q(B, 3, 'choice', {
+    svg: n.svg,
+    prompt: `전개도를 접어 정육면체를 만들 때 면 ${FACE_MARK[f]}와 수직인 면을 모두 고른 것은?`,
+    choices: [nm(per), nm(swap), nm(per.slice(0, 3)), nm([p, ...per.slice(1)])],
+    explain: `면 ${FACE_MARK[f]}와 마주 보는 면 ${FACE_MARK[p]}만 평행하고, 나머지 4개 면이 모두 수직이에요.`,
+  }));
+}
+add1(q(B, 2, 'choice', {
+  svg: netRow([NET.t141, NET.same, NET.z141], ['가', '나', '다']),
+  prompt: '정육면체의 전개도가 아닌 것은?',
+  choices: ['나', '가', '다'],
+  explain: '나를 접으면 위쪽 두 칸이 같은 자리에서 겹쳐요. 가와 다는 접으면 정육면체가 돼요.',
+}));
+add1(q(B, 2, 'choice', {
+  svg: netRow([NET.block, NET.s231, NET.five], ['가', '나', '다']),
+  prompt: '정육면체의 전개도는?',
+  choices: ['나', '가', '다'],
+  explain: '가는 네 칸이 정사각형으로 모여 있어 겹치고, 다는 한 줄에 5칸이 있어 겹쳐요. 나만 접으면 정육면체가 돼요.',
+}));
+{
+  const n = netFig(NET.t141, [1, 1, 1], { names: true, px: 40 });
+  // 만나는 점끼리 짝지은 것이 아닌 것
+  const pairs = [];
+  for (const a of CONS) for (const b of n.meet(a)) if (a < b) pairs.push([a, b]);
+  const right = pairs.slice(0, 3);
+  const used = new Set(pairs.flat());
+  const a0 = CONS.find((c) => !n.meet(c).includes('ㅅ') && c !== 'ㅅ' && n.meet(c).length);
+  const wrong = [a0, CONS.find((c) => c !== a0 && !n.meet(a0).includes(c) && !right.flat().includes(c))];
+  void used;
+  add1(q(B, 3, 'choice', {
+    svg: n.svg,
+    prompt: '전개도를 접어 정육면체를 만들 때 만나는 점끼리 짝지은 것이 아닌 것은?',
+    choices: [`점 ${wrong[0]}과 점 ${wrong[1]}`, ...right.map(([a, b]) => `점 ${a}과 점 ${b}`)],
+    explain: `점 ${wrong[0]}과 점 ${wrong[1]}은 접어도 만나지 않아요. ${right.map(([a, b]) => `점 ${a}과 점 ${b}`).join(', ')}은 접으면 만나요.`,
+  }));
+  const segs = n.loop.map((x) => n.segName(x));
+  const far = (s) => {
+    const d = Math.abs(segs.indexOf(n.mates(s)[0]) - segs.indexOf(s));
+    return Math.min(d, segs.length - d) > 1;
+  };
+  const picks = segs.filter(far);
+  const sg = picks[1] ?? picks[0];
+  const mate = n.mates(sg)[0];
+  add1(q(B, 3, 'choice', {
+    svg: n.svg,
+    prompt: `전개도를 접어 정육면체를 만들 때 선분 ${sg}과 겹치는 선분은?`,
+    choices: [`선분 ${mate}`, ...segs.filter((s) => s !== sg && s !== mate).slice(2, 5).map((s) => `선분 ${s}`)],
+    explain: `접으면 선분 ${sg}과 선분 ${mate}이 같은 모서리가 돼요.`,
+  }));
+  add1(q(B, 2, 'number', {
+    svg: netFig(NET.t141, [1, 1, 1], { names: true, px: 40, dims: [[segs[0][0], segs[0][1], '4cm']] }).svg,
+    prompt: '한 모서리가 4cm인 정육면체의 전개도예요. 전개도의 둘레는 몇 cm일까요? (cm)',
+    answer: n.perimeter * 4,
+    explain: `정육면체 전개도의 둘레에는 모서리 길이의 선분이 ${n.perimeter}개 있어요. 4×${n.perimeter}=${n.perimeter * 4}(cm)예요.`,
+  }));
+}
+for (const [key, shown, ask] of [['t141', [1, 2, 4], null], ['stairs', [3, 1, 2], null]]) {
+  const n = net(NET[key]);
+  const parOf = (i) => n.info.findIndex((_, j) => n.par(i, j));
+  // 앞 세 칸 중 서로 평행하지 않은 셋에 눈을 쓰고, 첫 칸과 마주 보는 칸을 묻는다
+  const idx = [0, 1, 2, 3, 4, 5].filter((i) => ![0, 1, 2, 3, 4, 5].slice(0, i).some((j) => n.par(i, j))).slice(0, 3);
+  const pips = {};
+  idx.forEach((i, k) => (pips[i] = shown[k]));
+  const target = parOf(idx[0]);
+  const marks = n.info.map((_, i) => (i in pips ? String(pips[i]) : i === target ? '□' : ''));
+  void ask;
+  add1(q(B, 2, 'number', {
+    svg: netFig(NET[key], [1, 1, 1], { faceMarks: marks, px: 40, markSize: 22 }).svg,
+    prompt: '주사위의 전개도예요. 평행한 두 면의 눈의 수를 더하면 7일 때, □인 면의 눈의 수는?',
+    answer: 7 - shown[0],
+    hint: '□인 면과 마주 보는 면을 먼저 찾아요',
+    explain: `□인 면은 접으면 눈 ${shown[0]}인 면과 마주 봐요. 7−${shown[0]}=${7 - shown[0]}이에요.`,
+  }));
+}
+
+/* ----- 10. 더: 직육면체의 전개도 ----- */
+section('10. 더 풀어 보기 — 직육면체의 전개도');
+{
+  const L = [5, 3, 2];
+  const cells = NET.cross;
+  const n = net(cells, L, { names: true, px: 18, box: [40, 30, 280, 180] });
+  const segs = n.loop.map((x) => n.segName(x));
+  const lenOf = (s) => n.dist(s[0], s[1]);
+  if (lenOf('ㄱㄴ') !== 5 || lenOf('ㅎㄱ') !== 3 || lenOf('ㅁㅂ') !== 2) throw new Error('길이 표시 자리');
+  const fig = netFig(cells, L, { names: true, px: 18, box: [40, 30, 280, 180], h: 240, dims: [['ㄱ', 'ㄴ', '5cm'], ['ㅎ', 'ㄱ', '3cm'], ['ㅁ', 'ㅂ', '2cm']] });
+  // 면 이름으로 평행한 면
+  const named = n.info.map((_, i) => [i, n.faceName(i)]).filter(([, nm]) => nm);
+  const [fi, fn] = named[0];
+  const pj = n.info.findIndex((_, j) => n.par(fi, j));
+  const pn = n.faceName(pj);
+  if (!pn) throw new Error('평행한 면 이름이 없어요');
+  const others = named.filter(([i]) => i !== fi && i !== pj).map(([, nm]) => nm);
+  add1(q(B, 2, 'choice', {
+    svg: fig.svg,
+    prompt: `전개도를 접어 직육면체를 만들 때 면 ${fn}과 평행한 면은?`,
+    choices: [`면 ${pn}`, ...others.slice(0, 3).map((x) => `면 ${x}`)],
+    explain: `접으면 면 ${fn}과 면 ${pn}이 마주 봐요. 평행한 두 면은 모양과 크기도 같아요.`,
+  }));
+  const one = CONS.find((c) => n.meet(c).length === 1);
+  const m1 = n.meet(one)[0];
+  add1(q(B, 2, 'choice', {
+    svg: fig.svg,
+    prompt: `전개도를 접어 직육면체를 만들 때 점 ${one}과 만나는 점은?`,
+    choices: [`점 ${m1}`, ...CONS.filter((c) => c !== one && c !== m1).slice(3, 6).map((c) => `점 ${c}`)],
+    explain: `접으면 점 ${one}과 점 ${m1}이 한 꼭짓점에서 만나요.`,
+  }));
+  // 세로로 가장 긴 선분 (맨 위 점에서 맨 아래 점까지)
+  const pts = n.loop.map((x) => x.a);
+  const top = Math.min(...pts.map((p) => p[1]));
+  const bot = Math.max(...pts.map((p) => p[1]));
+  const col = pts.filter((p) => p[1] === top)[0][0];
+  const nmAt = (p) => CONS[n.loop.findIndex((x) => x.a === p)];
+  const pT = pts.find((p) => p[1] === top && p[0] === col);
+  const pB = pts.find((p) => p[1] === bot && p[0] === col);
+  if (pB) {
+    const len = n.dist(nmAt(pT), nmAt(pB));
+    const colH = cells.map((c, i) => [c, n.info[i]]).filter(([c]) => c[0] === 1).sort((a, b) => a[0][1] - b[0][1]).map(([, c]) => c.h);
+    if (colH.reduce((a, b) => a + b, 0) !== len) throw new Error('전개도 세로 길이가 맞지 않아요');
+    add1(q(B, 3, 'number', {
+      svg: fig.svg,
+      prompt: `직육면체의 전개도에서 선분 ${nmAt(pT)}${nmAt(pB)}의 길이는 몇 cm일까요? (cm)`,
+      answer: len,
+      hint: '위에서 아래로 이어진 면들의 세로 길이를 차례로 더해요',
+      explain: `선분 ${nmAt(pT)}${nmAt(pB)}은 위아래로 이어진 세 면의 세로를 더한 길이예요. ${colH.join('+')}=${len}(cm)예요.`,
+    }));
+  }
+  void segs;
+}
+{
+  const L = [6, 3, 2];
+  const cells = NET.t141;
+  const n = net(cells, L, { names: true, px: 14, box: [30, 30, 300, 190] });
+  const segs = n.loop.map((x) => n.segName(x));
+  const lenOf = (s) => n.dist(s[0], s[1]);
+  // 길이 표시: 길이 6·3·2 인 변을 하나씩 (이름과 겹치지 않도록 둘레 앞쪽에서)
+  // 길이 표시는 둘레에서 빈 곳이 있는 변에: 위 ㄱㄴ, 왼쪽 ㅎㄱ, 오른쪽 끝 ㅂㅅ
+  const d = ['ㄱㄴ', 'ㅎㄱ', 'ㅂㅅ'];
+  if (lenOf(d[0]) !== 6 || lenOf(d[1]) !== 3 || lenOf(d[2]) !== 2) throw new Error('전개도 길이 표시 자리가 맞지 않아요');
+  const fig = netFig(cells, L, { names: true, px: 14, box: [30, 30, 300, 190], h: 250, dims: d.map((s, i) => [s[0], s[1], `${[6, 3, 2][i]}cm`]) });
+  const far = (s) => {
+    const k = Math.abs(segs.indexOf(n.mates(s)[0]) - segs.indexOf(s));
+    return Math.min(k, segs.length - k) > 1;
+  };
+  const sg = segs.find((s) => far(s) && !d.includes(s));
+  const mate = n.mates(sg)[0];
+  const same = segs.filter((s) => s !== sg && s !== mate && lenOf(s) === lenOf(sg));
+  add1(q(B, 3, 'choice', {
+    svg: fig.svg,
+    prompt: `전개도를 접어 직육면체를 만들 때 선분 ${sg}과 겹치는 선분은?`,
+    choices: [`선분 ${mate}`, ...same.slice(0, 3).map((s) => `선분 ${s}`)],
+    explain: `접으면 선분 ${sg}과 선분 ${mate}이 같은 모서리가 돼요. 겹치는 두 선분은 길이가 ${lenOf(sg)}cm로 같아요.`,
+  }));
+  add1(q(B, 2, 'number', {
+    svg: fig.svg,
+    prompt: '이 직육면체 전개도의 둘레는 몇 cm일까요? (cm)',
+    answer: n.perimeter,
+    hint: '둘레를 이루는 선분의 길이를 하나씩 더해요',
+    explain: `둘레를 이루는 선분은 6cm가 ${segs.filter((s) => lenOf(s) === 6).length}개, 3cm가 ${segs.filter((s) => lenOf(s) === 3).length}개, 2cm가 ${segs.filter((s) => lenOf(s) === 2).length}개예요. 모두 더하면 ${n.perimeter}cm예요.`,
+  }));
+}
+add1(q(B, 2, 'choice', {
+  prompt: '직육면체의 전개도를 그릴 때 접히는 부분(잘리지 않은 모서리)은 어떻게 그릴까요?',
+  choices: ['점선으로 그린다', '실선으로 그린다', '굵은 빨간 선으로 그린다', '그리지 않는다'],
+  explain: '전개도에서 잘린 모서리는 실선, 잘리지 않고 접히는 모서리는 점선으로 그려요.',
 }));
 
 export const SECTIONS = sec;
