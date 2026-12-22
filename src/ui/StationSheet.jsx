@@ -145,7 +145,7 @@ export default function StationSheet({ initialTab = 'subjects' }) {
 
         {tab === 'queue' && (
           <>
-            <p className="muted">틀렸거나 '🤔 헷갈렸어요'를 누른 문제는 <b>1일 → 3일 → 7일</b> 뒤 아침 미션에 다시 나와요. 세 번 이어 맞히면 졸업!</p>
+            <p className="muted">틀렸거나 '🤔 헷갈렸어요'를 누른 문제는 <b>1일 → 3일 → 7일</b> 뒤 아침 미션에 다시 나와요. 세 번 이어 맞히면 졸업! 지난 단원 문제는 여기에서만 풀 수 있어요.</p>
             <Chips />
             {queueList.length ? (
               <>

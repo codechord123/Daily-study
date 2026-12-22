@@ -3,7 +3,7 @@
 //  - 그 밖에는 아침 미션을 마친 뒤, 지난 부탁에서 이틀 넘게 지났으면 반쯤의 확률로 (학생·날짜로 정해져 하루 동안 같다)
 // 문제는 그 학생의 '다시 볼 문제'와 요즘 가장 약한 과목에서 고른다
 import { seeded } from './rng';
-import { buildPractice } from './dailyMission';
+import { buildPractice, curriculumPosition, inChosenUnit } from './dailyMission';
 import { getSettings } from '../store/classSettings';
 import { getLearn, dayNum, recentAccuracy } from '../store/learnStore';
 import { blockedSet, isBlockedQ } from './blocking';
@@ -33,8 +33,9 @@ export function princeToday(profile, dateKey) {
 export function princeQuestions(sid, dateKey) {
   const learn = getLearn(sid);
   const blocked = blockedSet();
+  const pos = curriculumPosition(dateKey);
   const review = learn.review
-    .filter((e) => !isBlockedQ(e.q, blocked))
+    .filter((e) => !isBlockedQ(e.q, blocked) && inChosenUnit(e.q, pos)) // 선생님이 고른 단원만
     .slice()
     .sort((a, b) => a.due - b.due)
     .slice(0, PRINCE_QUESTIONS)
