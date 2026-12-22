@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { ITEM_BY_ID, categoryOpen, isSeasonal } from '../data/items';
-import { OPTION_SLOTS, COLOR_SLOTS } from '../data/character';
+import { OPTION_SLOTS, COLOR_SLOTS, seasonOpen } from '../data/character';
 import { PLANET_DECO, PLANET_TINTS } from '../theme/tokens';
 import { priceOf } from './classSettings';
 import { loadProfile, newProfile, saveProfile, onRemoteProfile, onSynced } from './profileStore';
@@ -10,7 +10,7 @@ import { refreshNotes } from '../engine/currentBank';
 import { rollGacha, applyGacha, gachaBlock } from '../engine/gacha';
 
 // 새 기능 안내 판 (ui/Onboarding.jsx NEWS_VERSION 과 같게)
-const NEWS_VERSION = 3;
+const NEWS_VERSION = 4;
 
 export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -46,6 +46,16 @@ function weekKey(d = new Date()) {
 export function ownsPlanetPart(profile, slot, part) {
   const key = `planet:${slot}:${part.id}`;
   if (part.gacha) return !!profile?.ownedParts?.includes(key);
+  return priceOf(part.price) === 0 || !!profile?.ownedParts?.includes(key);
+}
+
+/**
+ * 캐릭터 꾸미기 한 칸을 가졌는지.
+ * 철 한정(season)은 기간에 한 번 입어 받아 둔 것만 (profile.seasonParts — 값이 0이어도 그냥 무료가 아니다)
+ */
+export function ownsCharPart(profile, slot, part) {
+  const key = `${slot}:${part.id}`;
+  if (part.season) return !!profile?.seasonParts?.includes(key);
   return priceOf(part.price) === 0 || !!profile?.ownedParts?.includes(key);
 }
 
@@ -353,7 +363,7 @@ export const useGame = create((set, get) => {
     },
     ownsPart(slot, id) {
       const part = OPTION_SLOTS[slot]?.options.find((x) => x.id === id);
-      return !!part && (priceOf(part.price) === 0 || get().profile.ownedParts.includes(`${slot}:${id}`));
+      return !!part && ownsCharPart(get().profile, slot, part);
     },
 
     // 별 고리·위성·빛 무리: 산 것은 언제든 바꿔 달 수 있다
@@ -383,6 +393,16 @@ export const useGame = create((set, get) => {
         const part = OPTION_SLOTS[slot]?.options.find((x) => x.id === id);
         if (!part) return null;
         const key = `${slot}:${id}`;
+        if (part.season) {
+          // 철 한정: 기간 안에 처음 입으면 받아 둔다 (그 뒤에도 내 것). 기간이 지나면 받아 둔 것만 입는다
+          if (!p.seasonParts?.includes(key)) {
+            if (!seasonOpen(todayKey())) return null;
+            (p.seasonParts ??= []).push(key);
+          }
+          p.planet.character[slot] = id;
+          ok = true;
+          return p;
+        }
         const owned = priceOf(part.price) === 0 || p.ownedParts.includes(key);
         if (!owned) {
           if (p.stardust < part.price) return null;

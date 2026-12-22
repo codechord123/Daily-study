@@ -1,4 +1,5 @@
 // 캐릭터 꾸미기 데이터. 색은 팔레트에서 자유롭게, 모양은 별가루로 모은다.
+import { WINTER_UNTIL } from './items';
 
 // 모든 색 칸이 함께 쓰는 팔레트 (무료)
 export const PALETTE = [
@@ -19,6 +20,10 @@ export const COLOR_SLOTS = {
 };
 
 const o = (id, name, price = 0, extra) => ({ id, name, price, ...extra });
+// ❄️ 겨울 한정(season): WINTER_UNTIL 까지 무료로 받을 수 있고, 한 번 입어 받아 둔 것은 그 뒤에도 계속 내 것 (profile.seasonParts)
+const w = (id, name) => o(id, name, 0, { season: 'winter' });
+/** 철 한정 꾸미기를 지금 새로 받을 수 있는지 */
+export const seasonOpen = (dateKey) => dateKey <= WINTER_UNTIL;
 
 export const OPTION_SLOTS = {
   species: {
@@ -49,6 +54,7 @@ export const OPTION_SLOTS = {
       o('pirate', '해적 모자', 70), o('santa', '산타 모자', 60), o('bunnyBand', '토끼 머리띠', 45), o('halo', '천사 고리', 90),
       o('unicorn', '유니콘 뿔', 100), o('gat', '선비 갓', 90), o('jokduri', '족두리', 80), o('graduation', '학사모', 70),
       o('frog', '개구리 모자', 50), o('chef', '요리사 모자', 45),
+      w('rudolph', '루돌프 머리띠'), w('treeHat', '트리 모자'), w('earmuffs', '귀마개'),
     ],
   },
   outfit: {
@@ -56,12 +62,12 @@ export const OPTION_SLOTS = {
     options: [
       o('coat', '어린왕자 코트'), o('overalls', '멜빵바지', 40), o('dress', '원피스', 40), o('hoodie', '후드티', 40),
       o('hanbok', '한복', 80), o('tuxedo', '턱시도', 80), o('spacesuit', '우주복', 120), o('raincoat', '노란 우비', 50),
-      o('labcoat', '과학자 가운', 70),
+      o('labcoat', '과학자 가운', 70), w('santa', '산타 옷'), w('elf', '요정 옷'),
     ],
   },
   cape: {
     label: '망토',
-    options: [o('none', '없음'), o('plain', '망토', 60), o('stars', '별무늬 망토', 90)],
+    options: [o('none', '없음'), o('plain', '망토', 60), o('stars', '별무늬 망토', 90), w('xmas', '크리스마스 망토'), w('snow', '눈꽃 망토')],
   },
   acc: {
     label: '소품',
@@ -70,6 +76,7 @@ export const OPTION_SLOTS = {
       o('backpack', '책가방', 40), o('wand', '별 지팡이', 70), o('bouquet', '꽃다발', 50), o('balloon', '풍선', 30),
       o('angelWings', '천사 날개', 120), o('butterflyWings', '나비 날개', 110), o('fairyWings', '요정 날개', 130),
       o('magnifier', '돋보기', 40), o('umbrella', '우산', 45), o('headphones', '헤드폰', 50), o('book', '책 한 권', 25),
+      w('giftBag', '선물 자루'), w('candyCane', '지팡이 사탕'),
     ],
   },
   pet: {
@@ -79,6 +86,7 @@ export const OPTION_SLOTS = {
       o('hamster', '햄스터', 50), o('sheep', '아기 양', 70), o('penguin', '펭귄', 80), o('fox', '아기 여우', 90),
       o('owl', '부엉이', 90), o('dragon', '아기 용', 150), o('jellyfish', '우주 해파리', 120), o('spirit', '별의 정령', 140),
       o('drone', '꼬마 드론', 110), o('turtle', '아기 거북', 70), o('cloud', '뭉게구름', 90), o('whale', '아기 고래', 130),
+      w('snowman', '꼬마 눈사람'), w('reindeer', '루돌프'),
     ],
   },
 };

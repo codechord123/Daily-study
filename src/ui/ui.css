@@ -1419,3 +1419,8 @@ em.neg { font-style: normal; font-weight: 800; color: #d6336c; text-decoration: 
 .season-note { margin: 0 0 var(--s-2); padding: 8px 12px; border-radius: var(--r-sm); font-size: 14px; background: rgba(159,216,255,.12); border: 1px solid rgba(159,216,255,.35); }
 .season-note b { color: var(--cyan); }
 @media (prefers-reduced-motion: reduce) { .gacha-ball, .is-rolling .gacha-ball { animation: none; } }
+
+/* 무료 꾸미기 기간 안내 · 선생님 설정의 끝 날 */
+.free-note { background: rgba(255,215,106,.1); border-color: rgba(255,215,106,.4); }
+.free-note b { color: var(--gold); }
+.t-settings input.free-until { height: 36px; padding: 0 8px; margin-right: 6px; vertical-align: middle; }
