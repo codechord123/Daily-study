@@ -97,7 +97,7 @@ const NOISE = /* glsl */ `
   float fbm(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*noise(p); p*=2.03; a*=0.5; } return s; }
 `;
 
-export const PATTERN_ID = { none: 0, dots: 1, stripes: 2, craters: 3, swirl: 4, stars: 5, waves: 6, checks: 7, continents: 8 };
+export const PATTERN_ID = { none: 0, dots: 1, stripes: 2, craters: 3, swirl: 4, stars: 5, waves: 6, checks: 7, continents: 8, marble: 9, frost: 10, galaxy: 11 };
 
 export function planetMaterial(base, shade) {
   return new THREE.ShaderMaterial({
@@ -174,11 +174,28 @@ export function planetMaterial(base, shade) {
         } else if (uPattern > 6.5 && uPattern < 7.5) {   // 체크무늬
           float c = step(0.0, sin(lat * 8.0)) == step(0.0, sin(lon * 8.0)) ? 1.0 : 0.0;
           col = mix(col, mix(uShade, uBase, 0.6), c * 0.4);
-        } else if (uPattern > 7.5) {                      // 대륙과 바다
+        } else if (uPattern > 7.5 && uPattern < 8.5) {   // 대륙과 바다
           float land = fbm(dir * 2.2 + 3.7) + fbm(dir * 6.0) * 0.25;
           float sea = smoothstep(0.02, -0.03, land);
           col = mix(col, mix(vec3(0.33, 0.55, 0.85), vec3(0.45, 0.72, 0.95), lit), sea * 0.85);
           col = mix(col, vec3(1.0), smoothstep(0.02, 0.0, abs(land - 0.0)) * 0.25); // 바닷가
+        } else if (uPattern > 8.5 && uPattern < 9.5) {   // 구슬 무늬 (뽑기): 유리구슬 속처럼 굽이치는 결
+          float m = sin(dir.y * 7.0 + fbm(dir * 2.4) * 9.0);
+          col = mix(col, mix(uBase, vec3(1.0), 0.55), smoothstep(0.35, 0.9, m) * 0.6);
+          col = mix(col, uRim, smoothstep(0.75, 1.0, -m) * 0.35);
+        } else if (uPattern > 9.5 && uPattern < 10.5) {  // 얼음 조각 (뽑기): 금 간 얼음판과 반짝이는 눈
+          float d = cell(dir * 4.0 + pig * 0.6);
+          col = mix(col, vec3(0.86, 0.95, 1.0), 0.32);
+          col = mix(col, vec3(1.0), smoothstep(0.52, 0.66, d) * 0.9);
+          col = mix(col, uShade, smoothstep(0.1, 0.0, d) * 0.18);
+          col += vec3(0.95, 0.98, 1.0) * smoothstep(0.09, 0.0, cell(dir * 14.0)) * 0.8;
+        } else if (uPattern > 10.5) {                     // 은하수 (뽑기): 밤하늘 바탕에 비스듬한 별 띠와 성운, 별 가득
+          float band = dot(dir, normalize(vec3(0.35, 0.85, 0.4)));
+          float glowBand = smoothstep(0.5, 0.0, abs(band + (pig - 0.5) * 0.3));
+          col = mix(col, mix(uShade, vec3(0.13, 0.09, 0.38), 0.75) * (0.75 + lit * 0.45), 0.72);
+          col += mix(vec3(0.8, 0.45, 1.0), vec3(0.4, 0.8, 1.0), pig2) * glowBand * (0.5 + pig * 0.6);
+          col += vec3(1.0, 0.97, 0.88) * smoothstep(0.13, 0.0, cell(dir * 8.0)) * (0.75 + glowBand * 1.5);
+          col += vec3(0.85, 0.9, 1.0) * smoothstep(0.08, 0.0, cell(dir * 17.0 + 3.1)) * 0.6;
         }
 
         // 물기 어린 윤기: 빛이 반사되는 자리에 부드러운 하이라이트 (둥글게 보이게)

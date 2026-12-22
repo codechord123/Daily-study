@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { priceOf } from '../store/classSettings';
-import { useGame } from '../store/useGame';
+import { useGame, todayKey, ownsPlanetPart } from '../store/useGame';
 import { useUI } from '../store/useUI';
-import { ITEMS, ITEM_BY_ID, ITEM_CATEGORIES } from '../data/items';
+import { ITEMS, ITEM_BY_ID, ITEM_CATEGORIES, WINTER_UNTIL, categoryOpen, isSeasonal } from '../data/items';
 import { OPTION_SLOTS, COLOR_SLOTS, PALETTE, LOOK_GROUPS, normalizeLook, SPECIES_WITH_HAIR } from '../data/character';
 import { PLANET_TINTS, PLANET_DECO } from '../theme/tokens';
 import ItemThumb, { Thumb } from './ItemThumb';
 
 // 그림 카드 하나: 썸네일 + 이름 + 가격(안 가진 것만)
-function OptCard({ kind, k, name, price, owned, on, onClick }) {
+function OptCard({ kind, k, name, price, owned, on, onClick, gacha }) {
   return (
     <button className={`opt-card ${on ? 'on' : ''} ${owned ? '' : 'locked'}`} onClick={onClick} data-nosfx>
       <Thumb kind={kind} k={k} size={56} fallback={<span className="opt-none">없음</span>} />
       <span className="opt-name">{name}</span>
-      {!owned && <span className="opt-price">✦{price}</span>}
+      {!owned && <span className="opt-price">{gacha ? '⭐ 뽑기' : `✦${price}`}</span>}
       {on && <span className="opt-check" aria-hidden>✓</span>}
     </button>
   );
@@ -74,19 +74,28 @@ function Bag() {
 function Shop({ onBought }) {
   const { profile, buyItem } = useGame();
   const showToast = useUI((s) => s.showToast);
-  const [cat, setCat] = useState('nature');
+  const today = todayKey();
+  // 한정 갈래(겨울)는 기간 동안만 보이고, 열려 있으면 맨 앞에서 먼저 보여 준다
+  const cats = ITEM_CATEGORIES.filter((c) => !c.limited && categoryOpen(c.id, today));
+  const [cat, setCat] = useState(cats[0].until ? cats[0].id : 'nature');
+  const season = cats.find((c) => c.id === cat)?.until;
   return (
     <>
       <div className="seg">
-        {ITEM_CATEGORIES.filter((c) => !c.limited).map((c) => (
+        {cats.map((c) => (
           <button key={c.id} className={`seg-btn ${cat === c.id ? 'on' : ''}`} onClick={() => setCat(c.id)}>
             {c.label}
           </button>
         ))}
       </div>
+      {season && (
+        <p className="season-note">
+          ❄️ 겨울 한정 소품이에요. <b>{Number(WINTER_UNTIL.slice(5, 7))}월 {Number(WINTER_UNTIL.slice(8))}일까지 무료</b>로 받을 수 있고, 받아 둔 소품은 그 뒤에도 내 것이에요.
+        </p>
+      )}
       <div className="item-grid">
         {ITEMS.filter((i) => i.category === cat && !i.limited).map((it) => {
-          const price = priceOf(it.price);
+          const price = isSeasonal(it) ? 0 : priceOf(it.price);
           const short = profile.stardust < price;
           return (
             <DragCard
@@ -119,8 +128,10 @@ const DECO_LABEL = { pattern: '무늬', ambient: '주변 효과', ring: '고리'
 function Tints() {
   const { profile, setTint, setPlanetPart } = useGame();
   const showToast = useUI((s) => s.showToast);
-  const owned = (slot, p) => priceOf(p.price) === 0 || profile.ownedParts.includes(`planet:${slot}:${p.id}`);
+  const owned = (slot, p) => ownsPlanetPart(profile, slot, p);
+  const gachaOnly = () => showToast('⭐ 별 뽑기에서만 나와요');
   const pickDeco = (slot, p) => {
+    if (p.gacha && !owned(slot, p)) return gachaOnly();
     if (!owned(slot, p) && profile.stardust < p.price) return showToast(`별가루가 ${p.price - profile.stardust}개 더 필요해요`);
     const bought = !owned(slot, p);
     if (setPlanetPart(slot, p.id)) {
@@ -133,16 +144,21 @@ function Tints() {
       <div className="look-row">
         <span className="look-label">별 색</span>
         <div className="swatches">
-          {PLANET_TINTS.map((t) => (
-            <button
-              key={t.id}
-              className={`swatch ${profile.planet.tint === t.id ? 'on' : ''}`}
-              style={{ background: `radial-gradient(circle at 35% 30%, ${t.base}, ${t.shade})` }}
-              onClick={() => (sfx('rotate'), setTint(t.id))}
-              aria-label={`별 색 ${t.id}`}
-              data-nosfx
-            />
-          ))}
+          {PLANET_TINTS.map((t) => {
+            const locked = t.gacha && !profile.ownedParts.includes(`planet:tint:${t.id}`);
+            return (
+              <button
+                key={t.id}
+                className={`swatch ${profile.planet.tint === t.id ? 'on' : ''} ${locked ? 'is-locked' : ''}`}
+                style={{ background: `radial-gradient(circle at 35% 30%, ${t.base}, ${t.shade})` }}
+                onClick={() => (locked ? gachaOnly() : (sfx('rotate'), setTint(t.id)))}
+                aria-label={`별 색 ${t.name ?? t.id}${locked ? ' (별 뽑기에서 나와요)' : ''}`}
+                data-nosfx
+              >
+                {locked && <span aria-hidden>⭐</span>}
+              </button>
+            );
+          })}
         </div>
       </div>
       {Object.entries(PLANET_DECO).map(([slot, parts]) => {
@@ -152,7 +168,7 @@ function Tints() {
             <span className="look-label">{DECO_LABEL[slot]}</span>
             <div className="opt-grid">
               {parts.map((p) => (
-                <OptCard key={p.id} kind="deco" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={cur === p.id} onClick={() => pickDeco(slot, p)} />
+                <OptCard key={p.id} kind="deco" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={cur === p.id} onClick={() => pickDeco(slot, p)} gacha={!!p.gacha} />
               ))}
             </div>
           </div>
