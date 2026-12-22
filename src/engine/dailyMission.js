@@ -127,6 +127,16 @@ function pickUnit(r, pos, subject, reviewRate = 0.4) {
   return cur > 0 && r() < reviewRate ? randInt(r, 0, cur - 1) : cur;
 }
 
+/** 선생님이 고른 단원의 문제인지 (고르지 않고 날짜로 자동이면 언제나 참) */
+export function inChosenUnit(q, pos) {
+  const fixed = pos[`${q.subject}Fixed`];
+  if (!fixed) return true;
+  const titles = UNIT_TITLES[q.subject];
+  let u = typeof q.unit === 'number' ? q.unit : titles.indexOf(q.unit);
+  if (u < 0) u = titles.indexOf(bankQuestion(qId(q))?.unit); // 단원 이름을 고치기 전에 저장된 사본
+  return fixed.includes(u);
+}
+
 export function englishSet(r, count, pos, weights = null, solved = null) {
   // 새 문항 은행 위주 + 단어 뜻 1문제(5문제마다)
   const nWords = Math.max(1, Math.round(count / 5));
@@ -144,7 +154,7 @@ export function englishSet(r, count, pos, weights = null, solved = null) {
     const choices = shuffle(r, [right, ...pool.map((w) => (toKo ? w[1] : w[0]))]);
     return { subject: 'english', unit: UNIT_TITLES.english[u], kind: 'choice', prompt: toKo ? en : ko, say: en, sub: toKo ? '이 단어의 뜻은?' : '알맞은 영어 단어는?', big: true, choices, answer: choices.indexOf(right) };
   });
-  qs.push(...bankSet(r, 'english', count - nWords, pos, 0.25, weights, solved));
+  qs.push(...bankSet(r, 'english', count - nWords, pos, 0.25, weights, solved, true));
   return qs;
 }
 
@@ -161,7 +171,8 @@ function shuffleChoices(r, q) {
   return { ...q, choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer) };
 }
 
-function bankSet(r, subject, count, pos, reviewRate = 0.4, weights = null, solved = null) {
+// strict: 선생님이 단원을 골랐으면 모자라도 다른 단원에서 채우지 않는다 (아침 미션)
+function bankSet(r, subject, count, pos, reviewRate = 0.4, weights = null, solved = null, strict = false) {
   const blocked = blockedSet();
   const bank = BANKS[subject].filter((q) => !isBlocked(blocked, q));
   const out = [];
@@ -174,6 +185,7 @@ function bankSet(r, subject, count, pos, reviewRate = 0.4, weights = null, solve
     seen.add(qKey(q));
     out.push({ subject, ...shuffleChoices(r, q), unit: UNIT_TITLES[subject][q.unit] });
   }
+  if (strict && pos[`${subject}Fixed`]) return out;
   // 고른 단원에 아직 문항이 없으면(새 문항을 만드는 중인 단원) 문항이 있는 단원에서 채운다
   const rest = shuffle(r, freshPool(bank.filter((q) => !seen.has(qKey(q))), solved));
   while (out.length < count && rest.length) {
@@ -217,12 +229,15 @@ export function buildDailyMission(sid, dateKey, { adaptive = false } = {}) {
   const w = (s) => (adaptive ? levelWeights(recentAccuracy(sid, s)) : null);
   const solved = adaptive ? solvedDays(sid) : null; // 전에 푼 문제는 안 푼 문제를 다 낸 뒤에 (틀린 문제는 '다시 보기'로 따로 나온다)
   // 탐구 과목은 국어·사회·과학이 번갈아 나오게 섞는다
-  const ko = bankSet(r, 'korean', c.korean, pos, 0.25, w('korean'), solved);
-  const so = bankSet(r, 'social', c.social, pos, 0.25, w('social'), solved);
-  const sc = bankSet(r, 'science', c.science, pos, 0.4, w('science'), solved);
+  const ko = bankSet(r, 'korean', c.korean, pos, 0.25, w('korean'), solved, true);
+  const so = bankSet(r, 'social', c.social, pos, 0.25, w('social'), solved, true);
+  const sc = bankSet(r, 'science', c.science, pos, 0.4, w('science'), solved, true);
   const inquiry = [];
   for (let i = 0; i < Math.max(ko.length, so.length, sc.length); i++) inquiry.push(...[ko[i], so[i], sc[i]].filter(Boolean));
-  const qs = [...mathSet(r, c.math, pos, undefined, w('math'), solved), ...englishSet(r, c.english, pos, w('english'), solved), ...inquiry];
+  const en = englishSet(r, c.english, pos, w('english'), solved);
+  // 고른 단원에 문제가 모자란 과목이 있으면, 다른 단원을 내지 않고 고른 단원의 수학 문제(자동 생성이 있어 모자라지 않는다)로 20문제를 채운다
+  const short = MISSION_TOTAL - c.math - en.length - inquiry.length;
+  const qs = [...mathSet(r, c.math + short, pos, undefined, w('math'), solved), ...en, ...inquiry];
   if (adaptive) {
     const blocked = blockedSet();
     const ids = new Set(qs.map(qId));
@@ -239,9 +254,10 @@ export function buildDailyMission(sid, dateKey, { adaptive = false } = {}) {
       }
     }
     // 다시 보기: 같은 과목의 뒤쪽 문제와 바꾼다 (과목별 문제 수는 그대로)
-    for (const e of dueReviews(sid, REVIEW_PER_DAY * 2)) {
+    // 선생님이 고르지 않은 단원은 섞지 않는다 (그 문제는 문제 정거장 '다시 보기'에서 푼다)
+    for (const e of dueReviews(sid, 99)) {
       if (qs.filter((q) => q.review).length >= REVIEW_PER_DAY) break;
-      if (ids.has(e.id) || isBlockedQ(e.q, blocked) || !MISSION_COUNTS[e.q.subject]) continue;
+      if (ids.has(e.id) || isBlockedQ(e.q, blocked) || !MISSION_COUNTS[e.q.subject] || !inChosenUnit(e.q, pos)) continue;
       const at = qs.findLastIndex((q) => q.subject === e.q.subject && !q.review && !q.assigned);
       if (at < 0) continue;
       qs[at] = { ...shuffleChoices(r, e.q), review: true };

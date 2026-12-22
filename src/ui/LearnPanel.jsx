@@ -228,7 +228,7 @@ export default function LearnPanel() {
     <section className="t-panel" id="t-learn">
       <div className="t-panel-head">
         <h2>학습 분석</h2>
-        <span className="muted">틀린 문제·헷갈린 문제는 1·3·7일 뒤 아침 미션에 다시 나와요 (지금 반 전체 {data.review}문제 대기)</span>
+        <span className="muted">틀린 문제·헷갈린 문제는 1·3·7일 뒤 다시 나와요: 고른 단원은 아침 미션에, 지난 단원은 문제 정거장에 (지금 반 전체 {data.review}문제 대기)</span>
       </div>
 
       <div className="t-sub-row" id="t-reports">
