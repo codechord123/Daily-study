@@ -1,4 +1,4 @@
-// 수학 5단원 「직육면체」 문항 은행 초안 (선생님 검수 전 — 앱에는 아직 넣지 않음)
+// 수학 5단원 「직육면체」 문항 (선생님 검수 완료 → src/data/missions/bank/math.js 에 넣음. 문제를 고칠 때는 은행 파일을 고치고, 그림을 다시 만들 때만 이 파일을 씀)
 // 바탕: 교과서 107~132쪽, 단원평가(기초1, 기본3·5·7, 1~2, 심화2·3·4) 유형. 수와 그림은 새로 만듦
 // 성취기준(2022 개정): [6수03-03] 직육면체·정육면체의 구성 요소와 성질 · [6수03-04] 겨냥도와 전개도
 // 그림: 겨냥도는 보이는 면을 계산해 보이지 않는 모서리를 점선으로, 전개도는 실제로 접어 보아
@@ -76,8 +76,11 @@ function prism(front, depth, opt = {}) {
     S.forEach((p, i) => {
       let [dx, dy] = [p[0] - cx, p[1] - cy];
       const l = Math.hypot(dx, dy) || 1;
-      [dx, dy] = [dx / l, dy / l];
-      body += text(p[0] + dx * 15, p[1] + dy * 15, opt.names[i], { size: 16 });
+      [dx, dy] = [(dx / l) * 15, (dy / l) * 15];
+      // ㄹ·ㅂ은 바깥쪽에 모서리가 지나가므로 선이 없는 쪽으로 (R16)
+      if (opt.names[i] === 'ㄹ') [dx, dy] = [13, 13];
+      if (opt.names[i] === 'ㅂ') [dx, dy] = [-13, -10];
+      body += text(p[0] + dx, p[1] + dy, opt.names[i], { size: 16 });
     });
   }
   for (const [i, j, label, side = 1] of opt.dims ?? []) {
@@ -472,7 +475,7 @@ add1(q(B, 2, 'choice', {
   svg: BOX(),
   prompt: '겨냥도에서 보이지 않는 면이 아닌 것은?',
   choices: [F('top'), F('bottom'), F('back'), F('left')],
-  explain: `보이지 않는 면은 점 ㅂ을 지나는 ${F('bottom')}, ${F('back')}, ${F('left')}예요. ${F('top')}은 위에서 보여요.`,
+  explain: `보이지 않는 면은 점 ㅂ을 지나는 ${F('bottom')}, ${F('back')}, ${F('left')}이에요. ${F('top')}은 위에서 보여요.`,
 }));
 add1(q(B, 3, 'number', {
   svg: boxFig(6, 3, 4, { dims: [['ㄴ', 'ㄷ', '6cm'], ['ㅇ', 'ㅅ', '3cm'], ['ㄷ', 'ㅅ', '4cm']] }),
@@ -494,7 +497,7 @@ add1(q(A, 2, 'choice', {
   svg: BOX({ shade: { [FACES.right]: SHADE } }),
   prompt: '색칠한 면과 평행한 면은?',
   choices: [F('left'), F('front'), F('back'), F('top')],
-  explain: `색칠한 ${F('right')}과 마주 보는 면은 ${F('left')}예요.`,
+  explain: `색칠한 ${F('right')}과 마주 보는 면은 ${F('left')}이에요.`,
 }));
 add1(q(A, 2, 'choice', {
   svg: BOX(),
