@@ -8,6 +8,7 @@ const DEFAULTS = {
   // 선생님이 고른 단원 안에서만 무작위로 낸다 (날짜로 진도를 계산하지 않음). 처음 값은 지금 문항이 있는 단원
   override: { math: [2], english: [0, 1, 2, 3, 4], korean: [2], social: [2], science: [0] },
   travelOpen: true,
+  gachaOpen: true, // ⭐ 별 뽑기 (선생님이 끌 수 있다)
   tagOpen: true, // 별 술래잡기 (오늘 미션·오답 노트·오늘 다시 볼 문제까지 모두 푼 학생만)
   teacherPin: '0000',
   blocked: [],

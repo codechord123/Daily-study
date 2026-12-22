@@ -7,6 +7,7 @@ import { PASTEL, NEON } from '../../theme/tokens';
 import { MODELS2 } from './models2';
 import { MODELS3 } from './models3';
 import { MODELS4 } from './models4';
+import { MODELS5 } from './models5';
 
 const M = (c) => toon(c);
 
@@ -365,4 +366,5 @@ export const MODELS = {
   ...MODELS2,
   ...MODELS3,
   ...MODELS4,
+  ...MODELS5,
 };

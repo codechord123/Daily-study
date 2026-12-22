@@ -6,6 +6,7 @@ import WarpOverlay from './ui/WarpOverlay';
 import StationSheet from './ui/StationSheet';
 import ClassGoalSheet from './ui/ClassGoal';
 import PrinceSheet from './ui/PrinceSheet';
+import GachaSheet from './ui/GachaSheet';
 import TeacherView from './ui/TeacherView';
 import Onboarding, { NEWS_VERSION } from './ui/Onboarding';
 import { webglAvailable } from './ui/SceneGuard';
@@ -118,6 +119,7 @@ export default function App() {
         {profile && (sheet === 'station' || sheet === 'records') && screen !== 'mission' && <StationSheet key={sheet} initialTab={sheet === 'records' ? 'records' : 'subjects'} />}
         {profile && sheet === 'goal' && screen !== 'mission' && <ClassGoalSheet />}
         {profile && sheet === 'prince' && screen !== 'mission' && <PrinceSheet />}
+        {profile && sheet === 'gacha' && screen === 'home' && <GachaSheet />}
         {profile && !profile.onboarded && screen === 'home' && <Onboarding />}
         {profile && profile.onboarded && (profile.newsSeen ?? 0) < NEWS_VERSION && screen === 'home' && profile.sid !== 'teacher' && <Onboarding news key="news" />}
         <WarpOverlay />

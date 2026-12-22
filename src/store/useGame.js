@@ -1,15 +1,16 @@
 import { create } from 'zustand';
-import { ITEM_BY_ID } from '../data/items';
+import { ITEM_BY_ID, categoryOpen, isSeasonal } from '../data/items';
 import { OPTION_SLOTS, COLOR_SLOTS } from '../data/character';
-import { PLANET_DECO } from '../theme/tokens';
+import { PLANET_DECO, PLANET_TINTS } from '../theme/tokens';
 import { priceOf } from './classSettings';
 import { loadProfile, newProfile, saveProfile, onRemoteProfile, onSynced } from './profileStore';
 import { cloudEnabled, cloudSignOut, setUploadDelay } from '../services/cloud';
 import { qId } from './learnStore';
 import { refreshNotes } from '../engine/currentBank';
+import { rollGacha, applyGacha, gachaBlock } from '../engine/gacha';
 
 // 새 기능 안내 판 (ui/Onboarding.jsx NEWS_VERSION 과 같게)
-const NEWS_VERSION = 2;
+const NEWS_VERSION = 3;
 
 export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -39,6 +40,13 @@ function weekKey(d = new Date()) {
   const m = new Date(d);
   m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
   return todayKey(m);
+}
+
+/** 별 꾸미기 한 칸을 가졌는지: 뽑기 전용(gacha)은 뽑은 학생만, 나머지는 무료이거나 산 것 */
+export function ownsPlanetPart(profile, slot, part) {
+  const key = `planet:${slot}:${part.id}`;
+  if (part.gacha) return !!profile?.ownedParts?.includes(key);
+  return priceOf(part.price) === 0 || !!profile?.ownedParts?.includes(key);
 }
 
 const SESSION_KEY = 'ds:session';
@@ -232,8 +240,10 @@ export const useGame = create((set, get) => {
       const item = ITEM_BY_ID[itemId];
       let ok = false;
       update((p) => {
-        if (!item || item.limited || p.stardust < priceOf(item.price)) return null;
-        p.stardust -= priceOf(item.price);
+        if (!item || item.limited || !categoryOpen(item.category, todayKey())) return null; // 철 지난 한정 소품은 받을 수 없다
+        const price = isSeasonal(item) ? 0 : priceOf(item.price);
+        if (p.stardust < price) return null;
+        p.stardust -= price;
         p.inventory[itemId] = (p.inventory[itemId] ?? 0) + 1;
         ok = true;
         return p;
@@ -304,10 +314,26 @@ export const useGame = create((set, get) => {
     },
 
     setTint(tint) {
+      let ok = false;
       update((p) => {
+        const t = PLANET_TINTS.find((x) => x.id === tint);
+        if (!t || (t.gacha && !p.ownedParts.includes(`planet:tint:${tint}`))) return null; // 뽑기 전용 색은 뽑은 학생만
         p.planet.tint = tint;
+        ok = true;
         return p;
       });
+      return ok;
+    },
+
+    // ⭐ 별 뽑기 한 번: 별가루를 내고 한정 별 꾸미기나 소품을 받는다. 못 뽑으면 null
+    drawGacha() {
+      let result = null;
+      update((p) => {
+        if (gachaBlock(p)) return null;
+        result = rollGacha(p);
+        return applyGacha(p, result);
+      });
+      return result;
     },
 
     // 색은 무료: 팔레트에서 마음대로
@@ -337,7 +363,8 @@ export const useGame = create((set, get) => {
         const part = PLANET_DECO[slot]?.find((x) => x.id === id);
         if (!part) return null;
         const key = `planet:${slot}:${id}`;
-        if (priceOf(part.price) > 0 && !p.ownedParts.includes(key)) {
+        if (part.gacha && !p.ownedParts.includes(key)) return null; // 뽑기에서만 얻는다
+        if (!part.gacha && priceOf(part.price) > 0 && !p.ownedParts.includes(key)) {
           if (p.stardust < part.price) return null;
           p.stardust -= part.price;
           p.ownedParts.push(key);

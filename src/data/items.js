@@ -1,5 +1,8 @@
 // 별에 놓는 소품 카탈로그. model 값은 three/items/models.jsx의 키와 맞춘다.
+// 철 따라 나오는 한정 소품: until 날까지(그날 포함) 상점에서 무료, 그 뒤로는 상점에서 사라진다 (받아 둔 것은 그대로)
+export const WINTER_UNTIL = '2027-01-08';
 export const ITEM_CATEGORIES = [
+  { id: 'winter', label: '❄️ 겨울 한정', until: WINTER_UNTIL },
   { id: 'animal', label: '동물' },
   { id: 'nature', label: '자연' },
   { id: 'home', label: '생활' },
@@ -9,6 +12,7 @@ export const ITEM_CATEGORIES = [
   { id: 'study', label: '공부' },
   { id: 'wonder', label: '신기한 것' },
   { id: 'prince', label: '어린 왕자 선물', limited: true },
+  { id: 'gacha', label: '별 뽑기', limited: true },
 ];
 
 export const ITEMS = [
@@ -123,9 +127,29 @@ export const ITEMS = [
   { id: 'lp_lamp', name: '가로등 아저씨의 등불', price: 0, category: 'prince', model: 'lamp', glow: true, limited: true },
   { id: 'lp_well', name: '사막의 우물', price: 0, category: 'prince', model: 'well', limited: true },
   { id: 'lp_bench', name: '해넘이 의자', price: 0, category: 'prince', model: 'bench', limited: true },
+  // ❄️ 겨울 한정: WINTER_UNTIL 까지 상점에서 무료
+  { id: 'xmasTree', name: '크리스마스 트리', price: 0, category: 'winter', model: 'xmasTree', glow: true },
+  { id: 'snowPine', name: '눈 덮인 나무', price: 0, category: 'winter', model: 'snowPine' },
+  { id: 'igloo', name: '이글루', price: 0, category: 'winter', model: 'igloo' },
+  { id: 'sled', name: '썰매', price: 0, category: 'winter', model: 'sled' },
+  { id: 'reindeer', name: '빨간 코 순록', price: 0, category: 'winter', model: 'reindeer', glow: true },
+  { id: 'snowGlobe', name: '스노볼', price: 0, category: 'winter', model: 'snowGlobe', glow: true },
+  { id: 'iceLantern', name: '얼음 등불', price: 0, category: 'winter', model: 'iceLantern', glow: true },
+  { id: 'giftPile', name: '선물 더미', price: 0, category: 'winter', model: 'giftPile' },
+  // ⭐ 별 뽑기에서만 나오는 소품 (engine/gacha.js)
+  { id: 'unicorn', name: '꼬마 유니콘', price: 0, category: 'gacha', model: 'unicorn', glow: true, limited: true },
+  { id: 'moonRabbit', name: '달토끼', price: 0, category: 'gacha', model: 'moonRabbit', limited: true },
+  { id: 'treasure', name: '보물 상자', price: 0, category: 'gacha', model: 'treasure', glow: true, limited: true },
+  { id: 'starTree', name: '별 열매 나무', price: 0, category: 'gacha', model: 'starTree', glow: true, limited: true },
 ];
 
 export const ITEM_BY_ID = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
+const CAT_BY_ID = Object.fromEntries(ITEM_CATEGORIES.map((c) => [c.id, c]));
+
+/** 한정 기간이 있는 갈래가 지금 열려 있는지 (dateKey: 'YYYY-MM-DD', 기간이 없는 갈래는 언제나 참) */
+export const categoryOpen = (catId, dateKey) => !CAT_BY_ID[catId]?.until || dateKey <= CAT_BY_ID[catId].until;
+/** 한정 기간 동안 무료로 주는 소품인지 */
+export const isSeasonal = (item) => !!CAT_BY_ID[item?.category]?.until;
 
 // 캐릭터 꾸미기 데이터는 data/character.js
 export { DEFAULT_CHARACTER } from './character';

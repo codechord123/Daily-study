@@ -8,10 +8,14 @@ const STUDY_STEPS = [
   { icon: '🌌', title: '우리 반이 함께 채우는 목표', body: '반 친구들이 아침 미션을 할 때마다 우리 반 막대가 차요. 목표를 채우면 선생님이 정한 선물이 있어요!' },
 ];
 const TAG_STEP = { icon: '🏃', title: '별 위에서 술래잡기!', body: '오늘의 미션과 오답 노트(오늘 다시 볼 문제까지)를 모두 풀면 🏃 술래잡기를 할 수 있어요. 친구 별에 함께 모여 한 명이 열고, 다른 친구들은 같이 하기를 눌러요. 혼자면 로봇 친구들과 놀아요. 🦘 버튼이나 스페이스 키로 점프도 할 수 있어요!' };
+const GACHA_STEPS = [
+  { icon: '⭐', title: '별 뽑기가 생겼어요!', body: '내 별 아래 ⭐ 별 뽑기를 눌러 보세요. 별가루 50개로 한 번, 하루에 3번까지 뽑을 수 있어요. 황금빛 별, 은하수 무늬, 꼬마 유니콘처럼 뽑기에서만 나오는 별 꾸미기와 소품이 있어요.' },
+  { icon: '❄️', title: '겨울 한정 소품이 무료!', body: '🎨 꾸미기 → 상점의 ❄️ 겨울 한정에서 크리스마스 트리, 이글루, 빨간 코 순록 같은 소품을 1월 8일까지 무료로 받을 수 있어요. 받아 둔 소품은 그 뒤에도 내 것이에요.' },
+];
 // 이 숫자를 올리면 이미 쓰던 학생에게도 '새로워졌어요'를 한 번 보여 준다 (store/useGame.js NEWS_VERSION 과 같게)
-export const NEWS_VERSION = 2;
-// 지난번에 본 안내 판 다음 것만: 2 술래잡기, 1 공부 돕는 기능
-export const newsSteps = (seen = 0) => [...(seen < 2 ? [TAG_STEP] : []), ...(seen < 1 ? STUDY_STEPS : [])];
+export const NEWS_VERSION = 3;
+// 지난번에 본 안내 판 다음 것만: 3 별 뽑기·겨울 소품, 2 술래잡기, 1 공부 돕는 기능
+export const newsSteps = (seen = 0) => [...(seen < 3 ? GACHA_STEPS : []), ...(seen < 2 ? [TAG_STEP] : []), ...(seen < 1 ? STUDY_STEPS : [])];
 
 // 처음 들어온 학생에게 한 번만 보여 주는 안내
 const FIRST_STEPS = [
@@ -21,6 +25,7 @@ const FIRST_STEPS = [
   ...STUDY_STEPS.slice(0, 2),
   { icon: '🚀', title: '꾸미고, 친구 별로 날아가요', body: '소품은 끌어서 옮겨요. 친구 별은 ⚡ 바로 가거나 🛸 자동 비행으로 날아가 하트를 남겨요.' },
   TAG_STEP,
+  GACHA_STEPS[0],
 ];
 
 export default function Onboarding({ news = false }) {

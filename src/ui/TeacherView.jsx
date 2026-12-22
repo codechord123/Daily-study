@@ -427,6 +427,12 @@ export default function TeacherView() {
           </button>
           <span className="muted">{settings.tagOpen !== false ? '오늘 미션과 오답 노트(오늘 다시 볼 문제까지)를 모두 푼 학생은 같은 별에 모인 친구들과 술래잡기를 할 수 있어요' : '술래잡기가 잠겨 있어요 (하던 판도 바로 끝나요)'}</span>
 
+          <label htmlFor="gacha-open">⭐ 별 뽑기</label>
+          <button id="gacha-open" className={`toggle ${settings.gachaOpen !== false ? 'on' : ''}`} onClick={() => setSettings({ gachaOpen: settings.gachaOpen === false })} aria-pressed={settings.gachaOpen !== false}>
+            <span />
+          </button>
+          <span className="muted">{settings.gachaOpen !== false ? '별가루 50개로 한 번, 하루 3번까지 한정 별 꾸미기·소품을 뽑아요 (무료 꾸미기를 켜도 뽑기 값은 들어요)' : '별 뽑기가 잠겨 있어요'}</span>
+
           <label htmlFor="free-decor">무료 꾸미기 (시험용)</label>
           <button id="free-decor" className={`toggle ${settings.freeDecor ? 'on' : ''}`} onClick={() => setSettings({ freeDecor: !settings.freeDecor })} aria-pressed={settings.freeDecor}>
             <span />

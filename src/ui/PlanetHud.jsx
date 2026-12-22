@@ -15,6 +15,7 @@ import { princeToday } from '../engine/princeQuest';
 import TagPlay, { TagDock } from './TagHud';
 import { useTag } from '../store/useTag';
 import { requestJump } from '../three/jump';
+import { GachaDock } from './GachaSheet';
 
 const EMOTES = ['👋', '❤️', '⭐', '😄', '🎉'];
 
@@ -152,6 +153,7 @@ export default function PlanetHud({ ownerId, onEmote }) {
                   <button className="btn btn-done" onClick={() => startMission({ type: 'daily', at: Date.now() })}>✓ 오늘 미션 완료 · 연습하기</button>
                 )}
                 <button className="btn" onClick={() => setMode('decorate')}>🎨 꾸미기</button>
+                <GachaDock />
                 {travelOpen ? (
                   <button className="btn" onClick={() => setPicking(true)}>🚀 여행</button>
                 ) : (
