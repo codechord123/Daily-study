@@ -1424,3 +1424,15 @@ em.neg { font-style: normal; font-weight: 800; color: #d6336c; text-decoration: 
 .free-note { background: rgba(255,215,106,.1); border-color: rgba(255,215,106,.4); }
 .free-note b { color: var(--gold); }
 .t-settings input.free-until { height: 36px; padding: 0 8px; margin-right: 6px; vertical-align: middle; }
+
+/* 새로 나온 꾸미기: NEW 표시와 모아 보기 */
+.opt-new { position: absolute; top: 3px; left: 4px; padding: 1px 5px; border-radius: 8px; background: linear-gradient(135deg, #ff7ad9, #ffb84a); color: #2a1a3a; font-size: 9px; font-weight: 800; letter-spacing: .04em; z-index: 1; }
+.new-filter { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,122,217,.45); background: rgba(255,122,217,.08); color: var(--text); font-size: 13px; cursor: pointer; }
+.new-filter b { padding: 0 7px; border-radius: 999px; background: linear-gradient(135deg, #ff7ad9, #ffb84a); color: #2a1a3a; font-size: 12px; }
+.new-filter.on { background: rgba(255,122,217,.25); border-color: #ff7ad9; box-shadow: 0 0 12px rgba(255,122,217,.35); }
+/* 좁은 화면(휴대전화): 꾸미기 창 윗부분을 줄여 목록이 보이게 */
+@media (max-width: 640px) {
+  .wide-only { display: none; }
+  .free-note { padding: 5px 10px; font-size: 13px; }
+  .new-filter { margin: 0 0 8px; padding: 4px 10px; }
+}

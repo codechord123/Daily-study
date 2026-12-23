@@ -1,11 +1,12 @@
-// ⭐ 별 뽑기: 별가루로 뽑는 한정 별 꾸미기(색·무늬·고리·위성·빛 무리·주변 효과)와 한정 소품.
+// ⭐ 별 뽑기: 별가루로 뽑는 한정 별 꾸미기(색·무늬·고리·위성·빛 무리·주변 효과), 한정 캐릭터 꾸미기(종족·펫·머리 장식·망토)와 한정 소품.
 //  - 실제 돈과는 아무 관계가 없다. 별가루(공부해서 받는 것)만 쓴다. 확률은 화면에 그대로 보여 준다
-//  - 이미 가진 별 꾸미기는 다시 나오지 않는다 (소품은 여러 개 놓을 수 있어 다시 나올 수 있다)
+//  - 이미 가진 별 꾸미기·캐릭터 꾸미기는 다시 나오지 않는다 (소품은 여러 개 놓을 수 있어 다시 나올 수 있다)
 //  - PITY 번 안에 전설이 한 번은 나온다
 //  - 뽑기 값은 '무료 꾸미기' 설정과 상관없이 늘 든다. 보안 규칙(firestore.rules)은 '별가루가 줄 때만
 //    ownedParts 가 늘 수 있다'고 보므로, 한 번 뽑을 때마다 별가루가 반드시 줄어야 한다
 import { ITEMS, ITEM_BY_ID } from '../data/items';
 import { PLANET_DECO, PLANET_TINTS } from '../theme/tokens';
+import { OPTION_SLOTS } from '../data/character';
 
 export const GACHA_COST = 50; // 한 번 뽑는 값(별가루)
 export const GACHA_DAILY = 3; // 하루에 뽑을 수 있는 횟수
@@ -28,6 +29,10 @@ export const GACHA_POOL = [
   ...Object.entries(PLANET_DECO).flatMap(([slot, list]) =>
     list.filter((x) => x.gacha).map((x) => ({ kind: 'deco', slot, id: x.id, name: x.name, rarity: x.gacha, key: `planet:${slot}:${x.id}` })),
   ),
+  // 캐릭터 꾸미기 (data/character.js 에서 gacha 표시가 붙은 것). 받은 것은 ownedParts 에 '칸:이름'
+  ...Object.entries(OPTION_SLOTS).flatMap(([slot, def]) =>
+    def.options.filter((x) => x.gacha).map((x) => ({ kind: 'char', slot, id: x.id, name: x.name, rarity: x.gacha, key: `${slot}:${x.id}` })),
+  ),
   // 한정 소품
   ...[
     ['unicorn', 'epic'],
@@ -37,7 +42,7 @@ export const GACHA_POOL = [
   ].map(([id, rarity]) => ({ kind: 'item', id, name: ITEM_BY_ID[id].name, rarity, key: `item:${id}` })),
 ].sort((a, b) => TIERS.indexOf(b.rarity) - TIERS.indexOf(a.rarity));
 
-export const slotLabel = (r) => (r.kind === 'item' ? '소품' : DECO_LABEL[r.slot]);
+export const slotLabel = (r) => (r.kind === 'item' ? '소품' : r.kind === 'char' ? OPTION_SLOTS[r.slot].label : DECO_LABEL[r.slot]);
 
 // '보통'에서 함께 나오는 상점 소품: 값이 20~70인 것 중 하나 (한정·철 소품은 빼고)
 const SHOP_BONUS = ITEMS.filter((it) => !it.limited && it.category !== 'winter' && it.price >= 20 && it.price <= 70);

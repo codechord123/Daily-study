@@ -10,7 +10,7 @@ import { refreshNotes } from '../engine/currentBank';
 import { rollGacha, applyGacha, gachaBlock } from '../engine/gacha';
 
 // 새 기능 안내 판 (ui/Onboarding.jsx NEWS_VERSION 과 같게)
-const NEWS_VERSION = 4;
+const NEWS_VERSION = 5;
 
 export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -55,8 +55,28 @@ export function ownsPlanetPart(profile, slot, part) {
  */
 export function ownsCharPart(profile, slot, part) {
   const key = `${slot}:${part.id}`;
+  if (part.gacha) return !!profile?.ownedParts?.includes(key); // ⭐ 별 뽑기 전용: 뽑은 것만 (무료 꾸미기 기간에도)
   if (part.season) return !!profile?.seasonParts?.includes(key);
   return priceOf(part.price) === 0 || !!profile?.ownedParts?.includes(key);
+}
+
+/**
+ * 캐릭터에 한 칸을 입힌다 (프로필의 character 를 직접 바꾼다).
+ * 종족을 바꿀 때 그 종족에 어울리는 색(skin)이 있으면 입혀 주고(판다는 흰색 …),
+ * 학생이 골라 둔 색은 skinOwn 에 기억해 두었다가 어울리는 색이 없는 종족(사람 등)으로 돌아오면 돌려준다.
+ */
+function putOn(ch, slot, part) {
+  if (slot === 'species' && ch.species !== part.id) {
+    const from = OPTION_SLOTS.species.options.find((x) => x.id === (ch.species ?? 'human'));
+    if (part.skin) {
+      if (!from?.skin) ch.skinOwn = ch.skin ?? COLOR_SLOTS.skin.def;
+      ch.skin = part.skin;
+    } else if (from?.skin && ch.skinOwn) {
+      ch.skin = ch.skinOwn;
+      ch.skinOwn = null;
+    }
+  }
+  ch[slot] = part.id;
 }
 
 const SESSION_KEY = 'ds:session';
@@ -393,23 +413,21 @@ export const useGame = create((set, get) => {
         const part = OPTION_SLOTS[slot]?.options.find((x) => x.id === id);
         if (!part) return null;
         const key = `${slot}:${id}`;
-        if (part.season) {
+        if (part.gacha) {
+          // ⭐ 별 뽑기 전용: 뽑은 것만 입는다
+          if (!p.ownedParts.includes(key)) return null;
+        } else if (part.season) {
           // 철 한정: 기간 안에 처음 입으면 받아 둔다 (그 뒤에도 내 것). 기간이 지나면 받아 둔 것만 입는다
           if (!p.seasonParts?.includes(key)) {
             if (!seasonOpen(todayKey())) return null;
             (p.seasonParts ??= []).push(key);
           }
-          p.planet.character[slot] = id;
-          ok = true;
-          return p;
-        }
-        const owned = priceOf(part.price) === 0 || p.ownedParts.includes(key);
-        if (!owned) {
+        } else if (!(priceOf(part.price) === 0 || p.ownedParts.includes(key))) {
           if (p.stardust < part.price) return null;
           p.stardust -= part.price;
           p.ownedParts.push(key);
         }
-        p.planet.character[slot] = id;
+        putOn(p.planet.character, slot, part);
         ok = true;
         return p;
       });

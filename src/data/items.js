@@ -130,12 +130,21 @@ export const ITEMS = [
   // ❄️ 겨울 한정: WINTER_UNTIL 까지 상점에서 무료
   { id: 'xmasTree', name: '크리스마스 트리', price: 0, category: 'winter', model: 'xmasTree', glow: true },
   { id: 'snowPine', name: '눈 덮인 나무', price: 0, category: 'winter', model: 'snowPine' },
-  { id: 'igloo', name: '이글루', price: 0, category: 'winter', model: 'igloo' },
+  { id: 'igloo', name: '이글루', price: 0, category: 'winter', model: 'igloo', thumb: [0.8, -0.3] }, // thumb: 상점 그림에서 [크기 배율, 높이] (입구가 아래 칸으로 넘치지 않게)
   { id: 'sled', name: '썰매', price: 0, category: 'winter', model: 'sled' },
   { id: 'reindeer', name: '빨간 코 순록', price: 0, category: 'winter', model: 'reindeer', glow: true },
   { id: 'snowGlobe', name: '스노볼', price: 0, category: 'winter', model: 'snowGlobe', glow: true },
   { id: 'iceLantern', name: '얼음 등불', price: 0, category: 'winter', model: 'iceLantern', glow: true },
   { id: 'giftPile', name: '선물 더미', price: 0, category: 'winter', model: 'giftPile' },
+  // 겨울 대규모 업데이트(2026-12): fresh 는 상점의 NEW 표시
+  { id: 'fireplace', name: '벽난로', price: 0, category: 'winter', model: 'fireplace', glow: true, fresh: true },
+  { id: 'candyArch', name: '사탕 지팡이 문', price: 0, category: 'winter', model: 'candyArch', fresh: true },
+  { id: 'snowFort', name: '눈싸움 요새', price: 0, category: 'winter', model: 'snowFort', fresh: true },
+  { id: 'northPole', name: '북극 표지판', price: 0, category: 'winter', model: 'northPole', glow: true, fresh: true },
+  { id: 'carousel', name: '회전목마', price: 140, category: 'play', model: 'carousel', glow: true, fresh: true },
+  { id: 'ferris', name: '관람차', price: 160, category: 'play', model: 'ferris', glow: true, fresh: true },
+  { id: 'hoop', name: '농구대', price: 45, category: 'play', model: 'hoop', fresh: true },
+  { id: 'treehouse', name: '나무 위 집', price: 130, category: 'home', model: 'treehouse', glow: true, fresh: true },
   // ⭐ 별 뽑기에서만 나오는 소품 (engine/gacha.js)
   { id: 'unicorn', name: '꼬마 유니콘', price: 0, category: 'gacha', model: 'unicorn', glow: true, limited: true },
   { id: 'moonRabbit', name: '달토끼', price: 0, category: 'gacha', model: 'moonRabbit', limited: true },

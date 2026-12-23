@@ -8,10 +8,11 @@ import { PLANET_TINTS, PLANET_DECO } from '../theme/tokens';
 import ItemThumb, { Thumb } from './ItemThumb';
 
 // 그림 카드 하나: 썸네일 + 이름 + 가격(안 가진 것만)
-// badge: 값 대신 보여 줄 말 (뽑기 전용 '⭐ 뽑기', 겨울 한정 '❄️ 무료')
-function OptCard({ kind, k, name, price, owned, on, onClick, gacha, badge }) {
+// badge: 값 대신 보여 줄 말 (뽑기 전용 '⭐ 뽑기', 겨울 한정 '❄️ 무료') · fresh: 새로 나온 것 (NEW 표시)
+function OptCard({ kind, k, name, price, owned, on, onClick, gacha, badge, fresh }) {
   return (
     <button className={`opt-card ${on ? 'on' : ''} ${owned ? '' : 'locked'}`} onClick={onClick} data-nosfx>
+      {fresh && !on && <span className="opt-new" aria-label="새로 나온 것">NEW</span>}
       <Thumb kind={kind} k={k} size={56} fallback={<span className="opt-none">없음</span>} />
       <span className="opt-name">{name}</span>
       {!owned && <span className="opt-price">{badge ?? (gacha ? '⭐ 뽑기' : `✦${price}`)}</span>}
@@ -113,6 +114,7 @@ function Shop({ onBought }) {
                 }
               }}
             >
+              {it.fresh && <span className="opt-new" aria-label="새로 나온 것">NEW</span>}
               <ItemThumb itemId={it.id} />
               <span className="item-name">{it.name}</span>
               <span className="item-price">{price ? `✦ ${price}` : '무료'}</span>
@@ -179,14 +181,19 @@ function Tints() {
   );
 }
 
+// 새로 나온 캐릭터 꾸미기 수 (NEW 표시가 붙는 것)
+const NEW_COUNT = Object.values(OPTION_SLOTS).reduce((n, def) => n + def.options.filter((p) => p.fresh).length, 0);
+
 function Looks() {
   const { profile, wearPart, setLookColor, setLook, ownsPart } = useGame();
   const showToast = useUI((s) => s.showToast);
   const [group, setGroup] = useState('body');
+  const [onlyNew, setOnlyNew] = useState(false); // ✨ 새로 나온 것만 보기
   const look = normalizeLook(profile.planet.character);
   const owned = (slot, p) => ownsCharPart(profile, slot, p);
   const winterOpen = seasonOpen(todayKey());
   const tryWear = (slot, p) => {
+    if (p.gacha && !owned(slot, p)) return showToast('⭐ 별 뽑기에서만 나와요');
     if (!p.season && !owned(slot, p) && profile.stardust < p.price) return showToast(`별가루가 ${p.price - profile.stardust}개 더 필요해요`);
     const bought = !owned(slot, p);
     if (wearPart(slot, p.id)) {
@@ -215,9 +222,12 @@ function Looks() {
             {g.label}
           </button>
         ))}
-        <button className="seg-btn dice" onClick={randomize} title="가진 것 중에서 무작위로 꾸미기">🎲 랜덤</button>
+        <button className="seg-btn dice" onClick={randomize} title="가진 것 중에서 무작위로 꾸미기" aria-label="랜덤으로 꾸미기">🎲<span className="wide-only"> 랜덤</span></button>
       </div>
-      {!SPECIES_WITH_HAIR.has(look.species) && group === 'head' && <p className="empty small">이 종족은 머리카락 대신 귀가 있어요. 머리 장식은 쓸 수 있어요!</p>}
+      <button className={`new-filter ${onlyNew ? 'on' : ''}`} onClick={() => setOnlyNew((v) => !v)} aria-pressed={onlyNew}>
+        ✨ 새로 나온 것만 보기 <b>{NEW_COUNT}</b>
+      </button>
+      {!SPECIES_WITH_HAIR.has(look.species) && group === 'head' && <p className="empty small">이 종족은 머리카락이 없어요. 머리 장식은 쓸 수 있어요!</p>}
       {slots.map((slot) =>
         COLOR_SLOTS[slot] ? (
           <div key={slot} className="look-row">
@@ -240,8 +250,9 @@ function Looks() {
             <div className="opt-grid">
               {OPTION_SLOTS[slot].options
                 .filter((p) => !p.season || winterOpen || owned(slot, p)) // 철 지난 한정 꾸미기는 받아 둔 것만 보인다
+                .filter((p) => !onlyNew || p.fresh || look[slot] === p.id)
                 .map((p) => (
-                  <OptCard key={p.id} kind="char" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={look[slot] === p.id} onClick={() => tryWear(slot, p)} badge={p.season ? '❄️ 무료' : undefined} />
+                  <OptCard key={p.id} kind="char" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={look[slot] === p.id} onClick={() => tryWear(slot, p)} gacha={!!p.gacha} badge={p.season ? '❄️ 무료' : undefined} fresh={p.fresh} />
                 ))}
             </div>
           </div>
@@ -364,7 +375,7 @@ export default function DecorPanel({ onDone }) {
         <div className="decor-body" hidden={folded}>
           {freeDecorOn() && tab !== 'bag' && (
             <p className="season-note free-note">
-              🎁 <b>{dayLabelOf(getSettings().freeDecorUntil)}까지 꾸미기가 모두 무료</b>예요! 다음 날부터는 별가루로 사요. (⭐ 뽑기 전용은 별 뽑기에서 나와요)
+              🎁 <b>{dayLabelOf(getSettings().freeDecorUntil)}까지 꾸미기 무료!</b> <span className="wide-only">다음 날부터는 별가루로 사요. (⭐ 뽑기 전용은 별 뽑기에서 나와요)</span>
             </p>
           )}
           {tab === 'bag' && <Bag />}

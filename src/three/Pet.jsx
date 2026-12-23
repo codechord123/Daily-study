@@ -3,9 +3,10 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { toon, glow } from './materials';
 import { NEON } from '../theme/tokens';
+import { PETS_EXTRA, NATURAL_EXTRA, FLYERS_EXTRA } from './PetExtra';
 
 const INK = '#2a2346';
-const FLYERS = new Set(['owl', 'dragon', 'jellyfish', 'spirit', 'drone', 'cloud', 'whale']);
+const FLYERS = new Set(['owl', 'dragon', 'jellyfish', 'spirit', 'drone', 'cloud', 'whale', ...FLYERS_EXTRA]);
 
 function EyesPair({ y, z, gap = 0.022, r = 0.008 }) {
   return [-gap, gap].map((x) => (
@@ -383,10 +384,11 @@ const BODIES = {
   whale: (c) => <Whale color={c} />,
   snowman: (c) => <SnowmanPet color={c} />,
   reindeer: (c) => <ReindeerPet color={c} />,
+  ...PETS_EXTRA,
 };
 
 // 펫 기본 색 (펫 색을 안 바꿨을 때 어울리는 색)
-const NATURAL = { puppy: '#e9c39b', kitty: '#f0a35a', bunny: '#ffffff', hamster: '#f2c08a', fox: '#f0965a', chick: '#ffe066', sheep: '#ffffff', penguin: '#3b437e', owl: '#a77b5b', dragon: '#8fd18a', jellyfish: '#c3b2ec', spirit: '#bff6ff', drone: '#e8ecf5', turtle: '#6d9a5a', cloud: '#ffffff', whale: '#7fa9e6' , snowman: '#ef6b6b', reindeer: '#b98a5e' };
+const NATURAL = { puppy: '#e9c39b', kitty: '#f0a35a', bunny: '#ffffff', hamster: '#f2c08a', fox: '#f0965a', chick: '#ffe066', sheep: '#ffffff', penguin: '#3b437e', owl: '#a77b5b', dragon: '#8fd18a', jellyfish: '#c3b2ec', spirit: '#bff6ff', drone: '#e8ecf5', turtle: '#6d9a5a', cloud: '#ffffff', whale: '#7fa9e6' , snowman: '#ef6b6b', reindeer: '#b98a5e', ...NATURAL_EXTRA };
 
 // still: 썸네일처럼 멈춘 그림 — 나는 펫도 띄우지 않아야 칸 안에 들어온다
 export default function Pet({ type, color, movingRef, moving, flying, still }) {

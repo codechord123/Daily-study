@@ -7,6 +7,8 @@ import { toon, glow } from './materials';
 import { normalizeLook, SPECIES_WITH_HAIR } from '../data/character';
 import { NEON } from '../theme/tokens';
 import Pet from './Pet';
+import { SPECIES_EXTRA, TAIL_EXTRA, SHINY_EYES, ORANGE_LEGS, SNOW_BASE } from './CharacterSpecies';
+import { HATS_EXTRA, HAIR_EXTRA, OUTFITS_EXTRA, ACCS_EXTRA, CAPE_FIXED, CAPE_FUR, CAPE_RAINBOW, RIDES, Ride } from './CharacterExtra';
 
 const EMOTE_MS = 2600;
 const INK = '#2a2346';
@@ -14,6 +16,8 @@ const INK = '#2a2346';
 const PASTEL_BARK = '#a77b5b';
 
 export function Hat({ type, accent }) {
+  const Extra = HATS_EXTRA[type];
+  if (Extra) return <Extra accent={accent} />;
   if (type === 'crown')
     return (
       <group position={[0, 0.5, 0]}>
@@ -351,6 +355,7 @@ function HairStyle({ style, color }) {
     </mesh>
   );
   if (style === 'none') return null;
+  if (HAIR_EXTRA[style]) return HAIR_EXTRA[style](m, cap);
   if (style === 'bob')
     return (
       <>
@@ -433,7 +438,7 @@ function HairStyle({ style, color }) {
   );
 }
 
-function Eyes({ type, big = 1, robot }) {
+function Eyes({ type, big = 1, robot, shine }) {
   const ink = toon(INK);
   if (robot)
     return (
@@ -455,12 +460,46 @@ function Eyes({ type, big = 1, robot }) {
         <mesh material={glow(NEON.gold, 1.5)} rotation={[0, 0, Math.PI / 4]}>
           <octahedronGeometry args={[0.017, 0]} />
         </mesh>
+      ) : type === 'heart' ? (
+        <group scale={[1, 1, 0.55]}>
+          {[-0.0075, 0.0075].map((hx) => (
+            <mesh key={hx} material={glow('#ff5c8a', 1.1)} position={[hx, 0.005, 0]}>
+              <sphereGeometry args={[0.0105, 8, 6]} />
+            </mesh>
+          ))}
+          <mesh material={glow('#ff5c8a', 1.1)} position={[0, -0.008, 0]} rotation={[Math.PI, 0, 0]}>
+            <coneGeometry args={[0.0165, 0.02, 8]} />
+          </mesh>
+        </group>
+      ) : type === 'dizzy' ? (
+        <>
+          <mesh material={ink}>
+            <torusGeometry args={[0.013, 0.0035, 4, 14]} />
+          </mesh>
+          <mesh material={ink}>
+            <sphereGeometry args={[0.005, 6, 4]} />
+          </mesh>
+        </>
+      ) : type === 'big' ? (
+        <>
+          <mesh material={ink} scale={[1, 1.15, 0.8]}>
+            <sphereGeometry args={[0.021, 10, 8]} />
+          </mesh>
+          <mesh position={[0.007, 0.009, 0.016]}>
+            <sphereGeometry args={[0.0075, 6, 4]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[-0.006, -0.008, 0.017]}>
+            <sphereGeometry args={[0.004, 6, 4]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </>
       ) : (
         <>
           <mesh material={ink} scale={type === 'sparkle' ? 1.3 : 1}>
             <sphereGeometry args={[0.014, 8, 6]} />
           </mesh>
-          {(type === 'sparkle' || big > 1) && (
+          {(type === 'sparkle' || big > 1 || shine) && (
             <mesh position={[0.005, 0.006, 0.014]}>
               <sphereGeometry args={[0.005, 6, 4]} />
               <meshBasicMaterial color="#ffffff" />
@@ -573,6 +612,7 @@ function SpeciesHead({ species, skin, accent }) {
       </mesh>
     </>
   );
+  const Extra = SPECIES_EXTRA[species];
   return (
     <>
       {head}
@@ -580,13 +620,16 @@ function SpeciesHead({ species, skin, accent }) {
       {snout}
       {small}
       {penguin}
+      {Extra && <Extra fur={fur} skin={skin} accent={accent} />}
     </>
   );
 }
 
 // 동물 종족의 꼬리
-function Tail({ species, skin }) {
+function Tail({ species, skin, accent }) {
   const fur = toon(skin);
+  const Extra = TAIL_EXTRA[species];
+  if (Extra) return <Extra fur={fur} skin={skin} accent={accent} />;
   if (species === 'fox')
     return (
       <mesh material={fur} position={[0, 0.12, -0.13]} rotation={[-0.9, 0, 0]} scale={[0.7, 1.6, 0.7]}>
@@ -619,6 +662,10 @@ function Outfit({ type, coat, accent, species }) {
         <meshToonMaterial color={coat} transparent opacity={0.85} />
       </mesh>
     );
+  if (OUTFITS_EXTRA[type]) {
+    const Extra = OUTFITS_EXTRA[type];
+    return <Extra coat={coat} accent={accent} />;
+  }
   if (type === 'overalls')
     return (
       <>
@@ -787,18 +834,25 @@ function Outfit({ type, coat, accent, species }) {
   );
 }
 
-// 망토. 겨울 한정 망토는 색이 정해져 있다 (크리스마스: 빨강에 흰 털, 눈꽃: 하늘색에 반짝이는 눈)
-const CAPE_FIXED = { xmas: '#d9363e', snow: '#bfe6ff' };
+// 망토. 색이 정해진 망토도 있다 (크리스마스: 빨강에 흰 털, 눈꽃: 하늘색에 반짝이는 눈, 은하수: 밤하늘, 무지개: 일곱 빛깔)
 function Cape({ type, color, capeRef }) {
   if (type === 'none') return null;
-  const winter = type in CAPE_FIXED;
+  const winter = CAPE_FUR.has(type);
   return (
     <>
       <group ref={capeRef} position={[0, 0.25, -0.06]}>
         <group position={[0, -0.1, -0.02]} rotation={[0.15, 0, 0]}>
-          <mesh material={toon(CAPE_FIXED[type] ?? color)}>
-            <coneGeometry args={[0.13, 0.22, 10, 1, true, Math.PI * 0.6, Math.PI * 0.8]} />
-          </mesh>
+          {type === 'rainbow' ? (
+            CAPE_RAINBOW.map((c, i) => (
+              <mesh key={c} material={toon(c)}>
+                <coneGeometry args={[0.13, 0.22, 3, 1, true, Math.PI * (0.6 + (i * 0.8) / 6), (Math.PI * 0.8) / 6]} />
+              </mesh>
+            ))
+          ) : (
+            <mesh material={toon(CAPE_FIXED[type] ?? color)}>
+              <coneGeometry args={[0.13, 0.22, 10, 1, true, Math.PI * 0.6, Math.PI * 0.8]} />
+            </mesh>
+          )}
           {/* 아랫단 흰 털 */}
           {winter &&
             Array.from({ length: 7 }, (_, i) => {
@@ -814,6 +868,18 @@ function Cape({ type, color, capeRef }) {
           [[-0.05, -0.12], [0.04, -0.07], [0.02, -0.17]].map(([x, y], i) => (
             <mesh key={i} material={glow(NEON.gold, 1.5)} position={[x, y, -0.1]}>
               <octahedronGeometry args={[0.012, 0]} />
+            </mesh>
+          ))}
+        {type === 'galaxy' &&
+          [[-0.05, -0.08, '#ffd76a'], [0.045, -0.1, '#6ff3ff'], [-0.015, -0.13, '#ff7ad9'], [0.06, -0.17, '#ffffff'], [-0.065, -0.18, '#c79bff'], [0.01, -0.19, '#ffd76a']].map(([x, y, c], i) => (
+            <mesh key={i} material={glow(c, 1.7)} position={[x, y, -0.105 - (y + 0.1) * -0.15]}>
+              <octahedronGeometry args={[i % 2 ? 0.008 : 0.012, 0]} />
+            </mesh>
+          ))}
+        {type === 'rainbow' &&
+          [[-0.04, -0.1], [0.05, -0.16]].map(([x, y], i) => (
+            <mesh key={i} material={glow('#ffffff', 1.6)} position={[x, y, -0.105 - (y + 0.1) * -0.15]}>
+              <octahedronGeometry args={[0.011, 0]} />
             </mesh>
           ))}
         {type === 'xmas' &&
@@ -847,6 +913,10 @@ function Cape({ type, color, capeRef }) {
 // 소품 (얼굴·등·손)
 function Accessory({ type, accent, wingRef }) {
   const a = toon(accent);
+  if (ACCS_EXTRA[type]) {
+    const Extra = ACCS_EXTRA[type];
+    return <Extra accent={accent} />;
+  }
   if (type === 'glasses' || type === 'sunglasses')
     return (
       <group position={[0, 0.37, 0.115]}>
@@ -1087,9 +1157,13 @@ export default function Character({ look: rawLook, movingRef, moving, name, emot
   const scarf = useRef();
   const cape = useRef();
   const wings = useRef();
+  const rider = useRef();
   const look = normalizeLook(rawLook);
   const { species } = look;
-  const hasLegs = species !== 'ghost';
+  // 탈것: 타고 있으면 걷는 대신 미끄러지듯 움직인다 (별 사이를 날 때는 내린다)
+  const ride = jetpack ? 'none' : look.ride;
+  const R = RIDES[ride];
+  const hasLegs = species !== 'ghost' && !SNOW_BASE.has(species) && !R?.hideLegs;
   const showHair = SPECIES_WITH_HAIR.has(species);
 
   // 이름표·말풍선: 멀면 작아지고, 가까워도 원래 크기 이상 커지지 않게 (확대·내 모습에서 화면을 가리지 않게)
@@ -1104,16 +1178,25 @@ export default function Character({ look: rawLook, movingRef, moving, name, emot
     const t = clock.elapsedTime;
     const isMoving = movingRef ? movingRef.current : moving;
     const sp = isMoving ? 11 : 2;
+    if (rider.current) {
+      // 탈것 위: 띄우고, 움직일 때는 앞으로 살짝 숙이고 좌우로 흔들린다
+      const r = rider.current;
+      r.position.y = R ? R.lift + (R.hover ? Math.sin(t * 2.2) * R.hover : 0) : 0;
+      r.rotation.x += ((R && isMoving ? R.lean ?? 0 : 0) - r.rotation.x) * 0.15;
+      r.rotation.z = R?.wobble && isMoving ? Math.sin(t * 7) * R.wobble : 0;
+    }
     if (body.current) {
+      const walking = isMoving && !R;
       body.current.position.y =
-        species === 'ghost' ? 0.05 + Math.sin(t * 2) * 0.02 : isMoving ? Math.abs(Math.sin(t * sp)) * 0.035 : Math.sin(t * sp) * 0.006;
+        species === 'ghost' && !R ? 0.05 + Math.sin(t * 2) * 0.02 : walking ? Math.abs(Math.sin(t * sp)) * 0.035 : R ? 0 : Math.sin(t * sp) * 0.006;
       // 숨 쉬듯 살짝 부풀고, 걸을 땐 발 디딜 때마다 통통 눌린다
-      const sq = isMoving ? 1 - Math.max(0, Math.cos(t * sp * 2)) * 0.05 : 1 + Math.sin(t * 2.1) * 0.018;
+      const sq = walking ? 1 - Math.max(0, Math.cos(t * sp * 2)) * 0.05 : 1 + Math.sin(t * 2.1) * 0.018;
       body.current.scale.set(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
     }
-    const swing = jetpack ? 0.25 + Math.sin(t * 2.5) * 0.12 : isMoving ? Math.sin(t * sp) * 0.6 : 0;
+    // 다리: 탈것에 앉으면 앞으로 뻗고, 서서 타면 가만히
+    const swing = jetpack ? 0.25 + Math.sin(t * 2.5) * 0.12 : R ? (R.sit ? -1.35 : 0) : isMoving ? Math.sin(t * sp) * 0.6 : 0;
     if (legL.current) legL.current.rotation.x = swing;
-    if (legR.current) legR.current.rotation.x = jetpack ? swing * 0.7 : -swing;
+    if (legR.current) legR.current.rotation.x = jetpack ? swing * 0.7 : R ? swing : -swing;
     if (cape.current) cape.current.rotation.x = -(isMoving || jetpack ? 0.35 : 0.05) - Math.sin(t * (isMoving ? 8 : 1.8)) * 0.06;
     if (scarf.current) scarf.current.rotation.x = -0.9 - (isMoving ? 0.5 : 0) + Math.sin(t * (isMoving ? 9 : 2.2)) * 0.15;
     if (wings.current) wings.current.scale.x = 1 + Math.sin(t * (isMoving || jetpack ? 14 : 4)) * 0.12;
@@ -1136,14 +1219,22 @@ export default function Character({ look: rawLook, movingRef, moving, name, emot
         <circleGeometry args={[0.11, 16]} />
         <meshBasicMaterial color="#000" transparent opacity={0.18} depthWrite={false} />
       </mesh>
+      <group ref={rider}>
+      {R && <Ride type={ride} accent={look.accent} />}
       {hasLegs &&
         [[legL, -0.04], [legR, 0.04]].map(([ref, x]) => (
-          <group key={x} ref={ref} position={[x, 0.09, 0]}>
-            <mesh material={toon(species === 'penguin' ? '#ffb84a' : '#3b3f6e')} position={[0, -0.045, 0]}>
+          <group key={x} ref={ref} position={[x, 0.09, R?.sit ? 0.07 : 0]}>
+            <mesh material={toon(ORANGE_LEGS.has(species) ? '#ffb84a' : '#3b3f6e')} position={[0, -0.045, 0]}>
               <capsuleGeometry args={[0.022, 0.05, 4, 6]} />
             </mesh>
           </group>
         ))}
+      {/* 눈사람: 다리 대신 눈덩이 */}
+      {SNOW_BASE.has(species) && !R?.hideLegs && (
+        <mesh material={toon(look.skin)} position={[0, 0.062, 0]} scale={[1, 0.62, 1]}>
+          <sphereGeometry args={[0.108, 14, 10]} />
+        </mesh>
+      )}
       <group ref={body}>
         <Outfit type={look.outfit} coat={species === 'ghost' ? look.skin : look.coat} accent={look.accent} species={species} />
         {species !== 'ghost' && species !== 'robot' && (
@@ -1160,7 +1251,7 @@ export default function Character({ look: rawLook, movingRef, moving, name, emot
         )}
         <SpeciesHead species={species} skin={look.skin} accent={look.accent} />
         {showHair && <HairStyle style={look.hairStyle} color={look.hair} />}
-        <Eyes type={look.eyes} big={species === 'alien' ? 1.6 : 1} robot={species === 'robot'} />
+        <Eyes type={look.eyes} big={species === 'alien' ? 1.6 : 1} robot={species === 'robot'} shine={SHINY_EYES.has(species)} />
         {species !== 'robot' &&
           [-0.042, 0.042].map((x) => (
             <mesh key={x} position={[x * 1.6, 0.335, 0.09]}>
@@ -1168,11 +1259,12 @@ export default function Character({ look: rawLook, movingRef, moving, name, emot
               <meshBasicMaterial color="#ff9fb4" transparent opacity={0.55} />
             </mesh>
           ))}
-        <Tail species={species} skin={look.skin} />
+        <Tail species={species} skin={look.skin} accent={look.accent} />
         <Cape type={look.cape} color={look.capeColor} capeRef={cape} />
         <Accessory type={look.acc} accent={look.accent} wingRef={wings} />
         <Hat type={look.hat} accent={look.accent} />
         {jetpack && <Jetpack thrustRef={thrustRef} />}
+      </group>
       </group>
       {!noPet && look.pet !== 'none' && <Pet type={look.pet} color={look.petColor} movingRef={movingRef} moving={moving} flying={jetpack} />}
 

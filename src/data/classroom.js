@@ -75,6 +75,7 @@ export function samplePlanet(studentId) {
   for (const slot of Object.keys(COLOR_SLOTS)) character[slot] = pick(r, PALETTE);
   if (r() < 0.5) character.species = 'human';
   if (r() < 0.4) character.pet = 'none';
+  if (r() < 0.7) character.ride = 'none';
   return {
     tint: pick(r, PLANET_TINTS).id,
     ring: r() < 0.35 ? pick(r, PLANET_DECO.ring).id : 'none',

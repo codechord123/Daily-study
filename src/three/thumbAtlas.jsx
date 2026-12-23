@@ -74,12 +74,19 @@ function charCell(slot, id) {
       </group>
     );
   const look = { ...DEFAULT_CHARACTER, [slot]: id };
+  // 종족은 그 종족에 어울리는 색으로 (판다는 흰색, 호랑이는 주황 …)
+  const preset = slot === 'species' && OPTION_SLOTS.species.options.find((o) => o.id === id)?.skin;
+  if (preset) look.skin = preset;
   if (slot === 'hat' || slot === 'eyes') look.hairStyle = 'bob';
   if (slot === 'acc' && id.endsWith('Wings')) look.acc = id;
   const back = slot === 'cape' || (slot === 'acc' && id.endsWith('Wings')) || id === 'backpack' || id === 'giftBag';
   const head = HEAD_SLOTS.has(slot);
   return (
-    <group position={head ? [0, -0.37 * 2.3 - 0.06, 0] : [0, -0.48, 0]} rotation={[0.15, back ? Math.PI * 0.8 : -0.35, 0]} scale={head ? 2.3 : 1.45}>
+    <group
+      position={head ? [0, -0.37 * 2.3 - 0.06, 0] : slot === 'ride' ? [0, -0.4, 0] : [0, -0.48, 0]}
+      rotation={[0.15, back ? Math.PI * 0.8 : slot === 'ride' ? -0.75 : -0.35, 0]}
+      scale={head ? 2.3 : slot === 'ride' ? 1.2 : 1.45}
+    >
       <Character look={look} noPet />
     </group>
   );
@@ -103,7 +110,8 @@ export function getAtlas(kind = 'items') {
   if (kind === 'items') {
     cells = ITEMS.map((it) => {
       const Model = MODELS[it.model];
-      return { key: it.id, node: <group position={[0, -0.4, 0]} rotation={[0.35, -0.55, 0]} scale={1.9}><Model /></group> };
+      const [ts = 1, ty = -0.4] = it.thumb ?? []; // 칸을 넘치는 소품만 따로 줄여 그린다
+      return { key: it.id, node: <group position={[0, ty, 0]} rotation={[0.35, -0.55, 0]} scale={1.9 * ts}><Model /></group> };
     });
   } else if (kind === 'char') {
     cells = Object.entries(OPTION_SLOTS).flatMap(([slot, def]) =>
