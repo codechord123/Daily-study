@@ -23,6 +23,7 @@ function RewardThumb({ r, size = 64 }) {
     return <span className="gacha-tint" style={{ width: size * 0.78, height: size * 0.78, background: `radial-gradient(circle at 35% 30%, ${t.base}, ${t.shade})` }} aria-hidden />;
   }
   if (r.kind === 'deco') return <Thumb kind="deco" k={`${r.slot}:${r.id}`} size={size} />;
+  if (r.kind === 'char') return <Thumb kind="char" k={r.key} size={size} />;
   return <Thumb kind="items" k={r.id} size={size} />;
 }
 
@@ -45,7 +46,7 @@ export function GachaDock() {
 }
 
 export default function GachaSheet() {
-  const { profile, drawGacha, setPlanetPart, setTint, setMode } = useGame();
+  const { profile, drawGacha, setPlanetPart, setTint, wearPart, setMode } = useGame();
   const open = useGachaOpen();
   const close = () => useUI.getState().openSheet(null);
   const [phase, setPhase] = useState('idle'); // idle | rolling | reveal
@@ -79,7 +80,7 @@ export default function GachaSheet() {
   const r = result?.reward;
   const wear = () => {
     if (!r) return;
-    const ok = r.kind === 'tint' ? setTint(r.id) : setPlanetPart(r.slot, r.id);
+    const ok = r.kind === 'char' ? wearPart(r.slot, r.id) : r.kind === 'tint' ? setTint(r.id) : setPlanetPart(r.slot, r.id);
     if (ok) {
       setWorn(true);
       sfx('buy');
@@ -115,14 +116,14 @@ export default function GachaSheet() {
               <RewardThumb r={r} size={96} />
               <b className="gacha-name">{r.name}</b>
               <small className="muted">
-                {r.kind === 'item' ? (r.bonus ? '상점 소품 · 가방에 넣었어요' : '한정 소품 · 가방에 넣었어요') : `한정 ${slotLabel(r)} · ${worn ? '내 별에 달았어요!' : '별 꾸미기에서 언제든 달 수 있어요'}`}
+                {r.kind === 'item' ? (r.bonus ? '상점 소품 · 가방에 넣었어요' : '한정 소품 · 가방에 넣었어요') : r.kind === 'char' ? `한정 ${slotLabel(r)} · ${worn ? '바로 입었어요!' : '꾸미기 → 내 모습에서 언제든 입을 수 있어요'}` : `한정 ${slotLabel(r)} · ${worn ? '내 별에 달았어요!' : '별 꾸미기에서 언제든 달 수 있어요'}`}
               </small>
             </div>
           )}
         </div>
 
         <div className="onboard-actions gacha-actions">
-          {phase === 'reveal' && r.kind !== 'item' && !worn && <button className="btn" onClick={wear}>바로 달기</button>}
+          {phase === 'reveal' && r.kind !== 'item' && !worn && <button className="btn" onClick={wear}>{r.kind === 'char' ? '바로 입기' : '바로 달기'}</button>}
           {phase === 'reveal' && r.kind === 'item' && <button className="btn" onClick={place}>별에 놓으러 가기</button>}
           <button className="btn btn-primary" onClick={draw} disabled={phase === 'rolling' || !!block}>
             {phase === 'rolling' ? '두근두근…' : phase === 'reveal' ? `한 번 더 ✦${GACHA_COST}` : `뽑기 ✦${GACHA_COST}`}
@@ -131,7 +132,7 @@ export default function GachaSheet() {
         {block && phase !== 'rolling' && <p className="gacha-block">{BLOCK_TEXT[block]}</p>}
 
         <p className="muted small-note gacha-odds">
-          나올 가능성: {Object.values(RARITY).map((x) => `${x.label} ${Math.round(x.p * 100)}%`).join(' · ')} · {GACHA_PITY}번 안에 전설이 한 번은 꼭 나와요 · 이미 가진 별 꾸미기는 다시 나오지 않아요
+          나올 가능성: {Object.values(RARITY).map((x) => `${x.label} ${Math.round(x.p * 100)}%`).join(' · ')} · {GACHA_PITY}번 안에 전설이 한 번은 꼭 나와요 · 이미 가진 꾸미기는 다시 나오지 않아요
         </p>
 
         <h3 className="gacha-sub">뽑기에서만 나오는 것</h3>

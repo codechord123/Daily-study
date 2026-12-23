@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGame, todayKey } from '../store/useGame';
 import { freeDecorOn, getSettings, dayLabelOf } from '../store/classSettings';
-import { seasonOpen } from '../data/character';
+import { seasonOpen, OPTION_SLOTS } from '../data/character';
 
 // 공부를 돕는 기능 안내 (처음 안내에도, 이미 쓰던 학생의 '새로워졌어요'에도)
 const STUDY_STEPS = [
@@ -14,19 +14,41 @@ const GACHA_STEPS = [
   { icon: '⭐', title: '별 뽑기가 생겼어요!', body: '내 별 아래 ⭐ 별 뽑기를 눌러 보세요. 별가루 50개로 한 번, 하루에 3번까지 뽑을 수 있어요. 황금빛 별, 은하수 무늬, 꼬마 유니콘처럼 뽑기에서만 나오는 별 꾸미기와 소품이 있어요.' },
   { icon: '❄️', title: '겨울 한정 소품이 무료!', body: '🎨 꾸미기 → 상점의 ❄️ 겨울 한정에서 크리스마스 트리, 이글루, 빨간 코 순록 같은 소품을 1월 8일까지 무료로 받을 수 있어요. 받아 둔 소품은 그 뒤에도 내 것이에요.' },
 ];
-// 4판: 크리스마스 캐릭터 꾸미기와 무료 꾸미기 기간 (기간이 지난 뒤 처음 들어온 학생에게는 보여 주지 않는다)
-const xmasSteps = () => [
-  ...(seasonOpen(todayKey())
-    ? [{ icon: '🎄', title: '크리스마스 옷과 망토가 왔어요!', body: '🎨 꾸미기 → 내 모습에서 크리스마스 망토, 산타 옷, 루돌프 머리띠, 루돌프 펫 같은 ❄️ 겨울 한정 꾸미기를 골라 보세요. 1월 8일까지 한 번 입어 보면 그 뒤에도 계속 내 것이에요.' }]
-    : []),
-  ...(freeDecorOn()
-    ? [{ icon: '🎁', title: `${dayLabelOf(getSettings().freeDecorUntil)}까지 꾸미기가 무료!`, body: '소품, 옷, 별 장식을 별가루 없이 마음껏 써 볼 수 있어요. 다음 날부터는 별가루로 사니까, 그때를 위해 별가루를 모아 두세요. ⭐ 별 뽑기는 지금도 별가루가 들어요.' }]
+// 5판: 겨울 대규모 업데이트 (캐릭터·펫·탈것·옷이 크게 늘었다). 숫자는 data/character.js 에서 센다
+const freshOf = (slot) => OPTION_SLOTS[slot].options.filter((o) => o.fresh).length;
+const updateSteps = (seen) => [
+  {
+    icon: '🎉',
+    title: '겨울 대규모 업데이트!',
+    body: `새 캐릭터 ${freshOf('species')}종(판다·호랑이·아기 용…), 새 펫 ${freshOf('pet')}종(다람쥐·고슴도치·아기 공룡…), 새 옷·머리 장식·소품이 한꺼번에 왔어요. 🎨 꾸미기 → 내 모습에서 NEW 표시를 찾아보세요. '✨ 새로 나온 것만 보기'를 누르면 한눈에 보여요.${
+      seasonOpen(todayKey()) ? ' ❄️ 겨울 한정(눈사람·루돌프·크리스마스 망토·산타 옷…)은 1월 8일까지 한 번 입어 보면 계속 내 것이에요.' : ''
+    }`,
+  },
+  {
+    icon: '🛷',
+    title: '이제 탈것을 타고 달려요!',
+    body: `내 모습 → 소품·탈것·펫에 '탈것'이 생겼어요. ${seasonOpen(todayKey()) ? '썰매, 스노보드, ' : ''}스케이트보드, 구름, 마법 빗자루, 꼬마 자동차를 타면 걷는 대신 미끄러지듯 별 위를 다녀요. 상점에는 회전목마, 관람차, 나무 위 집 같은 새 소품도 들어왔어요.`,
+  },
+  // 별 뽑기를 이미 아는 학생에게만 (처음 보는 학생은 아래 별 뽑기 안내에서)
+  ...(seen >= 3
+    ? [{ icon: '⭐', title: '별 뽑기에 전설 친구가!', body: '⭐ 별 뽑기에서 유니콘(캐릭터), 아기 불사조(펫), 별 왕관, 무지개 망토가 새로 나와요. 뽑은 것은 꾸미기 → 내 모습에서 입을 수 있어요.' }]
     : []),
 ];
+// 4판: 무료 꾸미기 기간 (기간이 지난 뒤 처음 들어온 학생에게는 보여 주지 않는다)
+const freeSteps = () =>
+  freeDecorOn()
+    ? [{ icon: '🎁', title: `${dayLabelOf(getSettings().freeDecorUntil)}까지 꾸미기가 무료!`, body: '소품, 옷, 별 장식을 별가루 없이 마음껏 써 볼 수 있어요. 다음 날부터는 별가루로 사니까, 그때를 위해 별가루를 모아 두세요. ⭐ 별 뽑기는 지금도 별가루가 들어요.' }]
+    : [];
 // 이 숫자를 올리면 이미 쓰던 학생에게도 '새로워졌어요'를 한 번 보여 준다 (store/useGame.js NEWS_VERSION 과 같게)
-export const NEWS_VERSION = 4;
-// 지난번에 본 안내 판 다음 것만: 4 크리스마스 꾸미기·무료 기간, 3 별 뽑기·겨울 소품, 2 술래잡기, 1 공부 돕는 기능
-export const newsSteps = (seen = 0) => [...(seen < 4 ? xmasSteps() : []), ...(seen < 3 ? GACHA_STEPS : []), ...(seen < 2 ? [TAG_STEP] : []), ...(seen < 1 ? STUDY_STEPS : [])];
+export const NEWS_VERSION = 5;
+// 지난번에 본 안내 판 다음 것만: 5 겨울 대규모 업데이트, 4 무료 꾸미기 기간, 3 별 뽑기·겨울 소품, 2 술래잡기, 1 공부 돕는 기능
+export const newsSteps = (seen = 0) => [
+  ...(seen < 5 ? updateSteps(seen) : []),
+  ...(seen < 4 ? freeSteps() : []),
+  ...(seen < 3 ? GACHA_STEPS : []),
+  ...(seen < 2 ? [TAG_STEP] : []),
+  ...(seen < 1 ? STUDY_STEPS : []),
+];
 
 // 처음 들어온 학생에게 한 번만 보여 주는 안내
 const FIRST_STEPS = [

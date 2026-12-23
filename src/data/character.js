@@ -22,6 +22,11 @@ export const COLOR_SLOTS = {
 const o = (id, name, price = 0, extra) => ({ id, name, price, ...extra });
 // ❄️ 겨울 한정(season): WINTER_UNTIL 까지 무료로 받을 수 있고, 한 번 입어 받아 둔 것은 그 뒤에도 계속 내 것 (profile.seasonParts)
 const w = (id, name) => o(id, name, 0, { season: 'winter' });
+// 겨울 대규모 업데이트(2026-12)에 새로 나온 것: 꾸미기 창에 NEW 표시 (fresh)
+const n = (id, name, price, extra) => o(id, name, price, { fresh: true, ...extra });
+const wn = (id, name, extra) => o(id, name, 0, { season: 'winter', fresh: true, ...extra });
+// ⭐ 별 뽑기에서만 나오는 것 (engine/gacha.js). 값이 없고 뽑은 학생만 쓴다
+const g = (id, name, rarity, extra) => o(id, name, 0, { gacha: rarity, fresh: true, ...extra });
 /** 철 한정 꾸미기를 지금 새로 받을 수 있는지 */
 export const seasonOpen = (dateKey) => dateKey <= WINTER_UNTIL;
 
@@ -32,17 +37,28 @@ export const OPTION_SLOTS = {
       o('human', '사람'), o('cat', '고양이', 0), o('dog', '강아지', 0), o('bunny', '토끼', 0),
       o('bear', '곰', 40), o('fox', '여우', 40), o('penguin', '펭귄', 60), o('robot', '로봇', 80),
       o('alien', '외계인', 80), o('ghost', '꼬마 유령', 100),
+      // skin: 그 종족을 처음 고를 때 어울리게 바꿔 주는 피부·털 색 (그 뒤에는 마음대로 바꿀 수 있다)
+      n('panda', '판다', 60, { skin: '#ffffff' }), n('tiger', '호랑이', 60, { skin: '#ffb84a' }), n('koala', '코알라', 60, { skin: '#b9b3c9' }),
+      n('pig', '돼지', 40, { skin: '#ffc6d5' }), n('lion', '사자', 80, { skin: '#ffd76a' }), n('dragon', '아기 용', 100, { skin: '#8fd18a' }),
+      n('mouse', '생쥐', 40, { skin: '#b9b3c9' }), n('monkey', '원숭이', 60, { skin: '#a46f50' }), n('duck', '오리', 40, { skin: '#ffd76a' }),
+      n('axolotl', '우파루파', 80, { skin: '#ffc6d5' }),
+      wn('snowman', '눈사람', { skin: '#ffffff' }), wn('gingerbread', '진저브레드 쿠키', { skin: '#b9733f' }), wn('reindeer', '루돌프', { skin: '#a46f50' }),
+      g('unicorn', '유니콘', 'epic', { skin: '#ffffff' }),
     ],
   },
   eyes: {
     label: '눈',
-    options: [o('dot', '동글'), o('sparkle', '반짝', 20), o('smile', '웃음', 20), o('sleepy', '졸린', 20), o('wink', '윙크', 30), o('star', '별눈', 40)],
+    options: [
+      o('dot', '동글'), o('sparkle', '반짝', 20), o('smile', '웃음', 20), o('sleepy', '졸린', 20), o('wink', '윙크', 30), o('star', '별눈', 40),
+      n('heart', '하트눈', 40), n('big', '왕눈이', 30), n('dizzy', '빙글빙글', 30),
+    ],
   },
   hairStyle: {
     label: '머리 모양',
     options: [
       o('spiky', '삐죽'), o('bob', '단발'), o('pigtails', '양갈래', 30), o('curly', '곱슬', 30),
       o('long', '긴 머리', 30), o('bun', '똥머리', 30), o('mohawk', '닭벼슬', 40), o('none', '민머리'),
+      n('ponytail', '포니테일', 30), n('braids', '땋은 머리', 40), n('afro', '뽀글머리', 40),
     ],
   },
   hat: {
@@ -55,6 +71,9 @@ export const OPTION_SLOTS = {
       o('unicorn', '유니콘 뿔', 100), o('gat', '선비 갓', 90), o('jokduri', '족두리', 80), o('graduation', '학사모', 70),
       o('frog', '개구리 모자', 50), o('chef', '요리사 모자', 45),
       w('rudolph', '루돌프 머리띠'), w('treeHat', '트리 모자'), w('earmuffs', '귀마개'),
+      n('straw', '밀짚모자', 45), n('tiara', '티아라', 90), n('explorer', '탐험가 모자', 60), n('bearEars', '곰돌이 머리띠', 45),
+      n('dinoHood', '공룡 모자', 70), n('propeller', '프로펠러 모자', 60),
+      wn('elfHat', '요정 모자'), wn('snowPin', '눈꽃 머리핀'), g('starCrown', '별 왕관', 'rare'),
     ],
   },
   outfit: {
@@ -63,11 +82,13 @@ export const OPTION_SLOTS = {
       o('coat', '어린왕자 코트'), o('overalls', '멜빵바지', 40), o('dress', '원피스', 40), o('hoodie', '후드티', 40),
       o('hanbok', '한복', 80), o('tuxedo', '턱시도', 80), o('spacesuit', '우주복', 120), o('raincoat', '노란 우비', 50),
       o('labcoat', '과학자 가운', 70), w('santa', '산타 옷'), w('elf', '요정 옷'),
+      n('taekwondo', '태권도복', 70), n('soccer', '축구복', 60), n('pajamas', '잠옷', 50), n('princess', '공주 드레스', 90),
+      n('knight', '기사 갑옷', 110), n('ninja', '닌자 옷', 80), wn('puffer', '패딩 점퍼'), wn('xmasSweater', '크리스마스 스웨터'),
     ],
   },
   cape: {
     label: '망토',
-    options: [o('none', '없음'), o('plain', '망토', 60), o('stars', '별무늬 망토', 90), w('xmas', '크리스마스 망토'), w('snow', '눈꽃 망토')],
+    options: [o('none', '없음'), o('plain', '망토', 60), o('stars', '별무늬 망토', 90), w('xmas', '크리스마스 망토'), w('snow', '눈꽃 망토'), n('galaxy', '은하수 망토', 120), g('rainbow', '무지개 망토', 'rare')],
   },
   acc: {
     label: '소품',
@@ -77,6 +98,17 @@ export const OPTION_SLOTS = {
       o('angelWings', '천사 날개', 120), o('butterflyWings', '나비 날개', 110), o('fairyWings', '요정 날개', 130),
       o('magnifier', '돋보기', 40), o('umbrella', '우산', 45), o('headphones', '헤드폰', 50), o('book', '책 한 권', 25),
       w('giftBag', '선물 자루'), w('candyCane', '지팡이 사탕'),
+      n('sword', '장난감 검', 60), n('shield', '방패', 60), n('guitar', '기타', 70), n('soccerBall', '축구공', 40),
+      n('iceCream', '아이스크림', 35), n('cottonCandy', '솜사탕', 35), n('camera', '카메라', 55),
+      wn('hotChoco', '핫초코'), wn('snowball', '눈덩이'), wn('bell', '크리스마스 종'),
+    ],
+  },
+  // 탈것: 타고 있으면 걷는 대신 미끄러지듯 움직인다 (three/CharacterExtra.jsx 의 RIDES)
+  ride: {
+    label: '탈것',
+    options: [
+      o('none', '없음'), n('skateboard', '스케이트보드', 70), n('cloud', '구름', 120), n('broom', '마법 빗자루', 100), n('car', '꼬마 자동차', 150),
+      wn('sled', '썰매'), wn('snowboard', '스노보드'),
     ],
   },
   pet: {
@@ -87,6 +119,10 @@ export const OPTION_SLOTS = {
       o('owl', '부엉이', 90), o('dragon', '아기 용', 150), o('jellyfish', '우주 해파리', 120), o('spirit', '별의 정령', 140),
       o('drone', '꼬마 드론', 110), o('turtle', '아기 거북', 70), o('cloud', '뭉게구름', 90), o('whale', '아기 고래', 130),
       w('snowman', '꼬마 눈사람'), w('reindeer', '루돌프'),
+      n('panda', '판다', 80), n('squirrel', '다람쥐', 70), n('hedgehog', '고슴도치', 70), n('dino', '아기 공룡', 110),
+      n('duck', '아기 오리', 50), n('frog', '개구리', 50), n('bee', '꿀벌', 80), n('butterfly', '나비', 80),
+      n('ghost', '꼬마 유령', 100), n('slime', '말랑 슬라임', 60),
+      wn('polarBear', '아기 북극곰'), wn('arcticFox', '북극여우'), g('phoenix', '아기 불사조', 'epic'),
     ],
   },
 };
@@ -99,6 +135,7 @@ export const DEFAULT_CHARACTER = {
   outfit: 'coat',
   cape: 'none',
   acc: 'none',
+  ride: 'none',
   pet: 'none',
   ...Object.fromEntries(Object.entries(COLOR_SLOTS).map(([k, v]) => [k, v.def])),
 };
@@ -134,7 +171,7 @@ export const LOOK_GROUPS = [
   { id: 'body', label: '몸', slots: ['species', 'skin', 'eyes'] },
   { id: 'head', label: '머리', slots: ['hairStyle', 'hair', 'hat'] },
   { id: 'wear', label: '옷', slots: ['outfit', 'coat', 'accent', 'scarf', 'cape', 'capeColor'] },
-  { id: 'extra', label: '소품·펫', slots: ['acc', 'pet', 'petColor'] },
+  { id: 'extra', label: '소품·탈것·펫', slots: ['acc', 'ride', 'pet', 'petColor'] },
 ];
 
 export const SPECIES_WITH_HAIR = new Set(['human', 'alien']);
