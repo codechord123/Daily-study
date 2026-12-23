@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useGame, todayKey } from '../store/useGame';
 import { ROSTER, samplePlanet } from '../data/classroom';
 import { loadProfile, saveProfile, newProfile } from '../store/profileStore';
-import { getSettings, setSettings, onSettings } from '../store/classSettings';
+import { getSettings, setSettings, onSettings, freeDecorOn, defaultFreeUntil, dayLabelOf } from '../store/classSettings';
 import { cloudEnabled, onCloudStatus, getCloudStatus } from '../services/cloud';
 import ClassPanel from './ClassPanel';
 import LearnPanel, { questionOf } from './LearnPanel';
@@ -433,11 +433,30 @@ export default function TeacherView() {
           </button>
           <span className="muted">{settings.gachaOpen !== false ? '별가루 50개로 한 번, 하루 3번까지 한정 별 꾸미기·소품을 뽑아요 (무료 꾸미기를 켜도 뽑기 값은 들어요)' : '별 뽑기가 잠겨 있어요'}</span>
 
-          <label htmlFor="free-decor">무료 꾸미기 (시험용)</label>
-          <button id="free-decor" className={`toggle ${settings.freeDecor ? 'on' : ''}`} onClick={() => setSettings({ freeDecor: !settings.freeDecor })} aria-pressed={settings.freeDecor}>
+          <label htmlFor="free-decor">무료 꾸미기</label>
+          <button
+            id="free-decor"
+            className={`toggle ${freeDecorOn(settings) ? 'on' : ''}`}
+            onClick={() => {
+              const until = freeDecorOn(settings) ? null : defaultFreeUntil();
+              setSettings({ freeDecorUntil: until, freeDecor: !!until });
+            }}
+            aria-pressed={freeDecorOn(settings)}
+          >
             <span />
           </button>
-          <span className="muted">{settings.freeDecor ? '꾸미기에 별가루가 들지 않아요 (실제 수업 전에 꺼 주세요)' : '소품·옷·별 장식을 별가루로 사요'}</span>
+          <span className="muted">
+            {freeDecorOn(settings) ? (
+              <>
+                <input type="date" className="free-until" value={settings.freeDecorUntil} min={todayKey()} onChange={(e) => e.target.value && setSettings({ freeDecorUntil: e.target.value, freeDecor: true })} aria-label="무료 꾸미기 끝나는 날" />{' '}
+                {dayLabelOf(settings.freeDecorUntil)}까지 소품·옷·별 장식에 별가루가 들지 않아요. 다음 날부터 저절로 꺼져요 (⭐ 별 뽑기 값은 늘 들어요)
+              </>
+            ) : settings.freeDecorUntil ? (
+              `${dayLabelOf(settings.freeDecorUntil)}에 끝났어요. 소품·옷·별 장식을 별가루로 사요`
+            ) : (
+              '소품·옷·별 장식을 별가루로 사요'
+            )}
+          </span>
 
           {!cloudEnabled && <PinSetting pin={settings.teacherPin} />}
         </div>
@@ -483,7 +502,7 @@ function TodoPanel({ rows, settings, go }) {
     return { reports: reports.size, weakStd, hard, notYet, never };
   }, [rows]);
   const list = [
-    settings.freeDecor && { icon: '⚠︎', text: '무료 꾸미기가 켜져 있어요. 실제 수업 전에 꺼 주세요', go: () => go('class', 't-settings'), warn: true },
+    freeDecorOn(settings) && { icon: '🎁', text: `${dayLabelOf(settings.freeDecorUntil)}까지 꾸미기 무료예요 (다음 날부터 저절로 꺼져요)`, go: () => go('class', 't-settings') },
     todo.reports > 0 && { icon: '🚩', text: `학생이 알려 준 새 문제 ${todo.reports}개`, go: () => go('learn', 't-reports') },
     todo.weakStd.length > 0 && { icon: '📌', text: `반 정답률 60% 아래 성취기준 ${todo.weakStd.length}개 (${todo.weakStd.slice(0, 3).join(' ')})`, go: () => go('learn', 't-std') },
     todo.hard > 0 && { icon: '❗', text: `반 절반 넘게 틀린 문제 ${todo.hard}개 — 수업 화면에 띄우거나 아침 미션에 넣어 보세요`, go: () => go('learn', 't-missed') },

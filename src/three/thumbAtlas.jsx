@@ -76,7 +76,7 @@ function charCell(slot, id) {
   const look = { ...DEFAULT_CHARACTER, [slot]: id };
   if (slot === 'hat' || slot === 'eyes') look.hairStyle = 'bob';
   if (slot === 'acc' && id.endsWith('Wings')) look.acc = id;
-  const back = slot === 'cape' || (slot === 'acc' && id.endsWith('Wings')) || id === 'backpack';
+  const back = slot === 'cape' || (slot === 'acc' && id.endsWith('Wings')) || id === 'backpack' || id === 'giftBag';
   const head = HEAD_SLOTS.has(slot);
   return (
     <group position={head ? [0, -0.37 * 2.3 - 0.06, 0] : [0, -0.48, 0]} rotation={[0.15, back ? Math.PI * 0.8 : -0.35, 0]} scale={head ? 2.3 : 1.45}>

@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { priceOf } from '../store/classSettings';
-import { useGame, todayKey, ownsPlanetPart } from '../store/useGame';
+import { priceOf, freeDecorOn, getSettings, dayLabelOf } from '../store/classSettings';
+import { useGame, todayKey, ownsPlanetPart, ownsCharPart } from '../store/useGame';
 import { useUI } from '../store/useUI';
 import { ITEMS, ITEM_BY_ID, ITEM_CATEGORIES, WINTER_UNTIL, categoryOpen, isSeasonal } from '../data/items';
-import { OPTION_SLOTS, COLOR_SLOTS, PALETTE, LOOK_GROUPS, normalizeLook, SPECIES_WITH_HAIR } from '../data/character';
+import { OPTION_SLOTS, COLOR_SLOTS, PALETTE, LOOK_GROUPS, normalizeLook, SPECIES_WITH_HAIR, seasonOpen } from '../data/character';
 import { PLANET_TINTS, PLANET_DECO } from '../theme/tokens';
 import ItemThumb, { Thumb } from './ItemThumb';
 
 // 그림 카드 하나: 썸네일 + 이름 + 가격(안 가진 것만)
-function OptCard({ kind, k, name, price, owned, on, onClick, gacha }) {
+// badge: 값 대신 보여 줄 말 (뽑기 전용 '⭐ 뽑기', 겨울 한정 '❄️ 무료')
+function OptCard({ kind, k, name, price, owned, on, onClick, gacha, badge }) {
   return (
     <button className={`opt-card ${on ? 'on' : ''} ${owned ? '' : 'locked'}`} onClick={onClick} data-nosfx>
       <Thumb kind={kind} k={k} size={56} fallback={<span className="opt-none">없음</span>} />
       <span className="opt-name">{name}</span>
-      {!owned && <span className="opt-price">{gacha ? '⭐ 뽑기' : `✦${price}`}</span>}
+      {!owned && <span className="opt-price">{badge ?? (gacha ? '⭐ 뽑기' : `✦${price}`)}</span>}
       {on && <span className="opt-check" aria-hidden>✓</span>}
     </button>
   );
@@ -183,13 +184,14 @@ function Looks() {
   const showToast = useUI((s) => s.showToast);
   const [group, setGroup] = useState('body');
   const look = normalizeLook(profile.planet.character);
-  const owned = (slot, p) => priceOf(p.price) === 0 || profile.ownedParts.includes(`${slot}:${p.id}`);
+  const owned = (slot, p) => ownsCharPart(profile, slot, p);
+  const winterOpen = seasonOpen(todayKey());
   const tryWear = (slot, p) => {
-    if (!owned(slot, p) && profile.stardust < p.price) return showToast(`별가루가 ${p.price - profile.stardust}개 더 필요해요`);
+    if (!p.season && !owned(slot, p) && profile.stardust < p.price) return showToast(`별가루가 ${p.price - profile.stardust}개 더 필요해요`);
     const bought = !owned(slot, p);
     if (wearPart(slot, p.id)) {
       sfx(bought ? 'buy' : 'rotate');
-      if (bought) showToast(`${p.name}을(를) 얻었어요!`);
+      if (bought) showToast(p.season ? `❄️ ${p.name}을(를) 받았어요! 이제 계속 내 것이에요` : `${p.name}을(를) 얻었어요!`);
     }
   };
   // 🎲 가진 것·무료 중에서 무작위로 조합
@@ -236,9 +238,11 @@ function Looks() {
           <div key={slot} className="look-row">
             <span className="look-label">{OPTION_SLOTS[slot].label}</span>
             <div className="opt-grid">
-              {OPTION_SLOTS[slot].options.map((p) => (
-                <OptCard key={p.id} kind="char" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={look[slot] === p.id} onClick={() => tryWear(slot, p)} />
-              ))}
+              {OPTION_SLOTS[slot].options
+                .filter((p) => !p.season || winterOpen || owned(slot, p)) // 철 지난 한정 꾸미기는 받아 둔 것만 보인다
+                .map((p) => (
+                  <OptCard key={p.id} kind="char" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={look[slot] === p.id} onClick={() => tryWear(slot, p)} badge={p.season ? '❄️ 무료' : undefined} />
+                ))}
             </div>
           </div>
         ),
@@ -358,6 +362,11 @@ export default function DecorPanel({ onDone }) {
         </header>
         {hint && !folded && <p className={`decor-hint ${heldItem || movingUid ? 'is-active' : ''}`}>{hint}</p>}
         <div className="decor-body" hidden={folded}>
+          {freeDecorOn() && tab !== 'bag' && (
+            <p className="season-note free-note">
+              🎁 <b>{dayLabelOf(getSettings().freeDecorUntil)}까지 꾸미기가 모두 무료</b>예요! 다음 날부터는 별가루로 사요. (⭐ 뽑기 전용은 별 뽑기에서 나와요)
+            </p>
+          )}
           {tab === 'bag' && <Bag />}
           {tab === 'shop' && (
             <Shop

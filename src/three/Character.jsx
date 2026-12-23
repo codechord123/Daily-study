@@ -175,6 +175,71 @@ export function Hat({ type, accent }) {
         </mesh>
       </group>
     );
+  if (type === 'rudolph')
+    return (
+      <group position={[0, 0.37, 0]}>
+        <mesh material={toon('#a9764f')}>
+          <torusGeometry args={[0.124, 0.009, 5, 18, Math.PI]} />
+        </mesh>
+        {[-1, 1].map((s) => (
+          <group key={s}>
+            <mesh material={toon('#d9a86c')} position={[s * 0.062, 0.165, 0]} rotation={[0, 0, -s * 0.32]}>
+              <cylinderGeometry args={[0.007, 0.01, 0.1, 5]} />
+            </mesh>
+            <mesh material={toon('#d9a86c')} position={[s * 0.097, 0.185, 0]} rotation={[0, 0, -s * 1.05]}>
+              <cylinderGeometry args={[0.006, 0.008, 0.055, 5]} />
+            </mesh>
+            <mesh material={toon('#d9a86c')} position={[s * 0.058, 0.205, 0.012]} rotation={[0.5, 0, s * 0.35]}>
+              <cylinderGeometry args={[0.006, 0.007, 0.045, 5]} />
+            </mesh>
+          </group>
+        ))}
+        {/* 빨간 코 */}
+        <mesh material={glow('#ff4d4d', 1.7)} position={[0, -0.03, 0.122]}>
+          <sphereGeometry args={[0.017, 8, 6]} />
+        </mesh>
+      </group>
+    );
+  if (type === 'treeHat')
+    return (
+      <group position={[0, 0.46, 0]}>
+        <mesh material={toon('#ffffff')} position={[0, 0.005, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.1, 0.02, 6, 18]} />
+        </mesh>
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} material={toon(i % 2 ? '#4aa878' : '#3f9a6c')} position={[0, 0.05 + i * 0.06, 0]}>
+            <coneGeometry args={[0.1 - i * 0.026, 0.1, 9]} />
+          </mesh>
+        ))}
+        {['#ff6b6b', '#ffd76a', '#6ff3ff', '#ff7ad9', '#ffd76a', '#ff6b6b'].map((c, i) => {
+          const a = i * 1.9;
+          const lv = i % 3;
+          const r = (0.1 - lv * 0.026) * 0.7;
+          return (
+            <mesh key={i} material={glow(c, 1.5)} position={[Math.sin(a) * r, 0.03 + lv * 0.06, Math.cos(a) * r]}>
+              <sphereGeometry args={[0.011, 6, 5]} />
+            </mesh>
+          );
+        })}
+        <mesh material={glow(NEON.gold, 1.8)} position={[0, 0.235, 0]} scale={[1, 1.3, 1]}>
+          <octahedronGeometry args={[0.022, 0]} />
+        </mesh>
+      </group>
+    );
+  if (type === 'earmuffs')
+    return (
+      <group position={[0, 0.37, 0]}>
+        {/* 머리카락 밖으로 보이게 머리보다 넉넉히 크게: 띠는 포인트 색, 귀덮개는 흰 솜털 */}
+        <mesh material={toon(accent)}>
+          <torusGeometry args={[0.146, 0.012, 6, 20, Math.PI]} />
+        </mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={s} material={toon('#ffffff')} position={[s * 0.143, -0.01, 0]} scale={[0.6, 1, 1]}>
+            <sphereGeometry args={[0.055, 12, 10]} />
+          </mesh>
+        ))}
+      </group>
+    );
   if (type === 'bunnyBand')
     return (
       <group position={[0, 0.47, 0]}>
@@ -656,6 +721,51 @@ function Outfit({ type, coat, accent, species }) {
         ))}
       </>
     );
+  if (type === 'santa')
+    return (
+      <>
+        <mesh material={toon('#d9363e')} position={[0, 0.165, 0]}>
+          <cylinderGeometry args={[0.072, 0.1, 0.19, 12]} />
+        </mesh>
+        <mesh material={toon('#ffffff')} position={[0, 0.08, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.099, 0.018, 6, 16]} />
+        </mesh>
+        <mesh material={toon('#ffffff')} position={[0, 0.175, 0.088]} rotation={[-0.146, 0, 0]}>
+          <boxGeometry args={[0.03, 0.16, 0.012]} />
+        </mesh>
+        <mesh material={toon(INK)} position={[0, 0.15, 0]}>
+          <cylinderGeometry args={[0.09, 0.094, 0.026, 12]} />
+        </mesh>
+        <mesh material={glow(NEON.gold, 1.3)} position={[0, 0.15, 0.096]}>
+          <boxGeometry args={[0.032, 0.032, 0.008]} />
+        </mesh>
+      </>
+    );
+  if (type === 'elf')
+    return (
+      <>
+        <mesh material={toon('#3f9a6c')} position={[0, 0.165, 0]}>
+          <cylinderGeometry args={[0.072, 0.1, 0.19, 12]} />
+        </mesh>
+        {/* 뾰족뾰족 빨간 깃 */}
+        {Array.from({ length: 7 }, (_, i) => {
+          const a = (i / 7) * Math.PI * 2;
+          return (
+            <mesh key={i} material={toon('#e8506b')} position={[Math.sin(a) * 0.078, 0.235, Math.cos(a) * 0.078]} rotation={[Math.PI, a, 0]}>
+              <coneGeometry args={[0.026, 0.05, 4]} />
+            </mesh>
+          );
+        })}
+        <mesh material={toon('#e8506b')} position={[0, 0.14, 0]}>
+          <cylinderGeometry args={[0.091, 0.095, 0.022, 12]} />
+        </mesh>
+        {[0.185, 0.105].map((y) => (
+          <mesh key={y} material={glow(NEON.gold, 1.4)} position={[0, y, y > 0.15 ? 0.086 : 0.099]}>
+            <sphereGeometry args={[0.01, 6, 5]} />
+          </mesh>
+        ))}
+      </>
+    );
   if (type === 'labcoat')
     return (
       <>
@@ -677,21 +787,60 @@ function Outfit({ type, coat, accent, species }) {
   );
 }
 
-// 망토
+// 망토. 겨울 한정 망토는 색이 정해져 있다 (크리스마스: 빨강에 흰 털, 눈꽃: 하늘색에 반짝이는 눈)
+const CAPE_FIXED = { xmas: '#d9363e', snow: '#bfe6ff' };
 function Cape({ type, color, capeRef }) {
   if (type === 'none') return null;
+  const winter = type in CAPE_FIXED;
   return (
-    <group ref={capeRef} position={[0, 0.25, -0.06]}>
-      <mesh material={toon(color)} position={[0, -0.1, -0.02]} rotation={[0.15, 0, 0]}>
-        <coneGeometry args={[0.13, 0.22, 10, 1, true, Math.PI * 0.6, Math.PI * 0.8]} />
-      </mesh>
-      {type === 'stars' &&
-        [[-0.05, -0.12], [0.04, -0.07], [0.02, -0.17]].map(([x, y], i) => (
-          <mesh key={i} material={glow(NEON.gold, 1.5)} position={[x, y, -0.1]}>
-            <octahedronGeometry args={[0.012, 0]} />
+    <>
+      <group ref={capeRef} position={[0, 0.25, -0.06]}>
+        <group position={[0, -0.1, -0.02]} rotation={[0.15, 0, 0]}>
+          <mesh material={toon(CAPE_FIXED[type] ?? color)}>
+            <coneGeometry args={[0.13, 0.22, 10, 1, true, Math.PI * 0.6, Math.PI * 0.8]} />
           </mesh>
-        ))}
-    </group>
+          {/* 아랫단 흰 털 */}
+          {winter &&
+            Array.from({ length: 7 }, (_, i) => {
+              const a = Math.PI * (0.62 + (i / 6) * 0.76);
+              return (
+                <mesh key={i} material={toon('#ffffff')} position={[Math.sin(a) * 0.13, -0.11, Math.cos(a) * 0.13]}>
+                  <sphereGeometry args={[0.021, 8, 6]} />
+                </mesh>
+              );
+            })}
+        </group>
+        {type === 'stars' &&
+          [[-0.05, -0.12], [0.04, -0.07], [0.02, -0.17]].map(([x, y], i) => (
+            <mesh key={i} material={glow(NEON.gold, 1.5)} position={[x, y, -0.1]}>
+              <octahedronGeometry args={[0.012, 0]} />
+            </mesh>
+          ))}
+        {type === 'xmas' &&
+          [[-0.045, -0.1], [0.05, -0.13], [0.0, -0.17]].map(([x, y], i) => (
+            <mesh key={i} material={glow(NEON.gold, 1.5)} position={[x, y, -0.105 - (y + 0.1) * -0.15]}>
+              <octahedronGeometry args={[0.012, 0]} />
+            </mesh>
+          ))}
+        {type === 'snow' &&
+          [[-0.05, -0.08], [0.045, -0.11], [-0.01, -0.14], [0.06, -0.17], [-0.06, -0.18]].map(([x, y], i) => (
+            <mesh key={i} material={glow('#ffffff', 1.5)} position={[x, y, -0.105 - (y + 0.1) * -0.15]}>
+              <octahedronGeometry args={[0.01, 0]} />
+            </mesh>
+          ))}
+      </group>
+      {/* 목깃의 흰 털과 방울 (망토가 펄럭여도 목에 그대로) */}
+      {winter && (
+        <>
+          <mesh material={toon('#ffffff')} position={[0, 0.262, -0.005]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.072, 0.024, 6, 16]} />
+          </mesh>
+          <mesh material={glow(type === 'xmas' ? NEON.gold : '#bff6ff', 1.6)} position={[0, 0.25, 0.092]}>
+            <sphereGeometry args={[0.016, 8, 6]} />
+          </mesh>
+        </>
+      )}
+    </>
   );
 }
 
@@ -732,6 +881,43 @@ function Accessory({ type, accent, wingRef }) {
             </mesh>
           </group>
         ))}
+      </group>
+    );
+  if (type === 'giftBag')
+    return (
+      <group position={[0, 0.2, -0.125]}>
+        <mesh material={toon('#f7efe1')} scale={[1, 1.15, 0.85]}>
+          <sphereGeometry args={[0.085, 12, 10]} />
+        </mesh>
+        <mesh material={toon('#e8506b')} position={[0, 0.085, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.035, 0.011, 5, 12]} />
+        </mesh>
+        {/* 자루 위로 삐죽 나온 선물 */}
+        <mesh material={toon('#4aa878')} position={[-0.025, 0.115, 0]} rotation={[0, 0.5, 0.2]}>
+          <boxGeometry args={[0.045, 0.045, 0.045]} />
+        </mesh>
+        <mesh material={toon('#5b8def')} position={[0.028, 0.11, -0.005]} rotation={[0, -0.3, -0.25]}>
+          <boxGeometry args={[0.04, 0.05, 0.04]} />
+        </mesh>
+        <mesh material={glow(NEON.gold, 1.5)} position={[0, 0.15, 0]}>
+          <octahedronGeometry args={[0.014, 0]} />
+        </mesh>
+      </group>
+    );
+  if (type === 'candyCane')
+    return (
+      <group position={[0.115, 0.13, 0.06]} rotation={[0.15, 0, -0.2]}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <mesh key={i} material={toon(i % 2 ? '#ffffff' : '#e8506b')} position={[0, i * 0.028, 0]}>
+            <cylinderGeometry args={[0.011, 0.011, 0.029, 8]} />
+          </mesh>
+        ))}
+        <mesh material={toon('#e8506b')} position={[-0.028, 0.153, 0]}>
+          <torusGeometry args={[0.028, 0.011, 6, 12, Math.PI]} />
+        </mesh>
+        <mesh material={toon('#ffffff')} position={[-0.056, 0.146, 0]}>
+          <sphereGeometry args={[0.0115, 8, 6]} />
+        </mesh>
       </group>
     );
   if (type === 'backpack')

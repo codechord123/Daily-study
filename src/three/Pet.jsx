@@ -307,6 +307,63 @@ function Whale({ color }) {
   );
 }
 
+// 겨울 한정: 꼬마 눈사람 (목도리가 펫 색), 루돌프 (뿔 · 반짝이는 빨간 코 · 빨간 목줄과 금방울)
+function SnowmanPet({ color }) {
+  return (
+    <group>
+      <mesh material={toon('#ffffff')} position={[0, 0.05, 0]}>
+        <sphereGeometry args={[0.055, 12, 10]} />
+      </mesh>
+      <mesh material={toon('#ffffff')} position={[0, 0.125, 0]}>
+        <sphereGeometry args={[0.04, 12, 10]} />
+      </mesh>
+      <mesh material={toon(color)} position={[0, 0.093, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.034, 0.011, 6, 12]} />
+      </mesh>
+      <mesh material={toon('#ff9a4a')} position={[0, 0.125, 0.045]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.008, 0.03, 6]} />
+      </mesh>
+      <EyesPair y={0.137} z={0.034} gap={0.015} r={0.006} />
+      <mesh material={toon('#3b437e')} position={[0, 0.172, 0]}>
+        <cylinderGeometry args={[0.022, 0.026, 0.035, 10]} />
+      </mesh>
+      <mesh material={toon('#3b437e')} position={[0, 0.156, 0]}>
+        <cylinderGeometry args={[0.036, 0.036, 0.006, 10]} />
+      </mesh>
+    </group>
+  );
+}
+function ReindeerPet({ color }) {
+  return (
+    <group>
+      <Critter color={color} ear="pointy" tail="puff" />
+      <mesh material={glow('#ff4d4d', 1.9)} position={[0, 0.112, 0.105]}>
+        <sphereGeometry args={[0.014, 8, 6]} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <mesh material={toon('#e2bf98')} position={[s * 0.022, 0.2, 0.045]} rotation={[0, 0, -s * 0.3]}>
+            <cylinderGeometry args={[0.005, 0.007, 0.065, 5]} />
+          </mesh>
+          <mesh material={toon('#e2bf98')} position={[s * 0.045, 0.217, 0.045]} rotation={[0, 0, -s * 1.0]}>
+            <cylinderGeometry args={[0.004, 0.006, 0.038, 5]} />
+          </mesh>
+          <mesh material={toon('#e2bf98')} position={[s * 0.02, 0.232, 0.055]} rotation={[0.55, 0, s * 0.35]}>
+            <cylinderGeometry args={[0.004, 0.005, 0.03, 5]} />
+          </mesh>
+        </group>
+      ))}
+      {/* 빨간 목줄과 금방울 */}
+      <mesh material={toon('#e8506b')} position={[0, 0.088, 0.03]} rotation={[Math.PI / 2 - 0.55, 0, 0]}>
+        <torusGeometry args={[0.042, 0.009, 6, 14]} />
+      </mesh>
+      <mesh material={glow(NEON.gold, 1.6)} position={[0, 0.066, 0.068]}>
+        <sphereGeometry args={[0.012, 8, 6]} />
+      </mesh>
+    </group>
+  );
+}
+
 const BODIES = {
   puppy: (c) => <Critter color={c} ear="floppy" tail="puff" snout />,
   kitty: (c) => <Critter color={c} ear="pointy" tail="bushy" cheek />,
@@ -324,10 +381,12 @@ const BODIES = {
   turtle: (c) => <TurtlePet color={c} />,
   cloud: (c) => <CloudPet color={c} />,
   whale: (c) => <Whale color={c} />,
+  snowman: (c) => <SnowmanPet color={c} />,
+  reindeer: (c) => <ReindeerPet color={c} />,
 };
 
 // 펫 기본 색 (펫 색을 안 바꿨을 때 어울리는 색)
-const NATURAL = { puppy: '#e9c39b', kitty: '#f0a35a', bunny: '#ffffff', hamster: '#f2c08a', fox: '#f0965a', chick: '#ffe066', sheep: '#ffffff', penguin: '#3b437e', owl: '#a77b5b', dragon: '#8fd18a', jellyfish: '#c3b2ec', spirit: '#bff6ff', drone: '#e8ecf5', turtle: '#6d9a5a', cloud: '#ffffff', whale: '#7fa9e6' };
+const NATURAL = { puppy: '#e9c39b', kitty: '#f0a35a', bunny: '#ffffff', hamster: '#f2c08a', fox: '#f0965a', chick: '#ffe066', sheep: '#ffffff', penguin: '#3b437e', owl: '#a77b5b', dragon: '#8fd18a', jellyfish: '#c3b2ec', spirit: '#bff6ff', drone: '#e8ecf5', turtle: '#6d9a5a', cloud: '#ffffff', whale: '#7fa9e6' , snowman: '#ef6b6b', reindeer: '#b98a5e' };
 
 // still: 썸네일처럼 멈춘 그림 — 나는 펫도 띄우지 않아야 칸 안에 들어온다
 export default function Pet({ type, color, movingRef, moving, flying, still }) {
