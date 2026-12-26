@@ -503,6 +503,42 @@ function Phoenix({ color }) {
   );
 }
 
+// 🌱 레벨 25 보상: 둥실 떠다니는 아기 별
+function StarBaby({ color }) {
+  return (
+    <group position={[0, 0.07, 0]}>
+      <mesh material={glow(color, 1.1)} scale={[1, 1, 0.7]}>
+        <sphereGeometry args={[0.05, 12, 10]} />
+      </mesh>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const a = (i / 5) * Math.PI * 2;
+        return (
+          <mesh key={i} material={glow(color, 1.1)} position={[Math.sin(a) * 0.058, Math.cos(a) * 0.058, 0]} rotation={[0, 0, -a]} scale={[1, 1, 0.55]}>
+            <coneGeometry args={[0.03, 0.06, 5]} />
+          </mesh>
+        );
+      })}
+      <Eyes y={0.006} z={0.036} gap={0.017} r={0.007} />
+      <mesh material={toon(INK)} position={[0, -0.012, 0.037]} rotation={[0, 0, Math.PI]}>
+        <torusGeometry args={[0.008, 0.0026, 4, 8, Math.PI]} />
+      </mesh>
+      {pair((s) => (
+        <mesh material={toon('#ff9fb4')} position={[s * 0.03, -0.006, 0.033]} scale={[1, 0.7, 0.5]}>
+          <sphereGeometry args={[0.008, 6, 4]} />
+        </mesh>
+      ))}
+      {[
+        [-0.09, -0.07, -0.02, '#fff4b0'],
+        [-0.12, -0.11, -0.03, '#6ff3ff'],
+      ].map(([x, y, z, c], i) => (
+        <mesh key={i} material={glow(c, 1.8)} position={[x, y, z]}>
+          <octahedronGeometry args={[0.012 - i * 0.003, 0]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export const PETS_EXTRA = {
   panda: (c) => <Panda color={c} />,
   squirrel: (c) => <Squirrel color={c} />,
@@ -517,6 +553,7 @@ export const PETS_EXTRA = {
   polarBear: (c) => <PolarBear color={c} />,
   arcticFox: (c) => <ArcticFox color={c} />,
   phoenix: (c) => <Phoenix color={c} />,
+  starBaby: (c) => <StarBaby color={c} />,
 };
 
 // 펫 색을 안 바꿨을 때 어울리는 색
@@ -534,7 +571,8 @@ export const NATURAL_EXTRA = {
   polarBear: '#ffffff',
   arcticFox: '#eef6ff',
   phoenix: '#ff7a4a',
+  starBaby: '#ffe066',
 };
 
 // 하늘에 떠서 따라오는 펫
-export const FLYERS_EXTRA = ['bee', 'butterfly', 'ghost', 'phoenix'];
+export const FLYERS_EXTRA = ['bee', 'butterfly', 'ghost', 'phoenix', 'starBaby'];

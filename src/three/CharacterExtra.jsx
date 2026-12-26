@@ -61,6 +61,39 @@ function StarCrown() {
   );
 }
 
+// 🌱 레벨 40 보상: 별이 떠 있는 금빛 왕관
+function KeeperCrown() {
+  const star = useRef();
+  useFrame(({ clock }) => {
+    if (!star.current) return;
+    star.current.rotation.y = clock.elapsedTime * 1.4;
+    star.current.position.y = 0.088 + Math.sin(clock.elapsedTime * 2.4) * 0.006;
+  });
+  return (
+    <group position={[0, 0.492, 0]}>
+      <mesh material={glow(NEON.gold, 1.1)}>
+        <cylinderGeometry args={[0.082, 0.074, 0.042, 12, 1, true]} />
+      </mesh>
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const a = (i / 6) * Math.PI * 2;
+        return (
+          <group key={i} position={[Math.sin(a) * 0.08, 0.02, Math.cos(a) * 0.08]}>
+            <mesh material={glow(NEON.gold, 1.1)} position={[0, 0.026, 0]}>
+              <coneGeometry args={[0.02, 0.05, 4]} />
+            </mesh>
+            <mesh material={glow(['#ff6b8a', '#6ff3ff', '#b48cff'][i % 3], 1.8)} position={[0, -0.018, 0.004]}>
+              <sphereGeometry args={[0.009, 6, 5]} />
+            </mesh>
+          </group>
+        );
+      })}
+      <mesh ref={star} material={glow('#fff4b0', 2.1)} position={[0, 0.088, 0]} scale={[1, 1.35, 1]}>
+        <octahedronGeometry args={[0.021, 0]} />
+      </mesh>
+    </group>
+  );
+}
+
 export const HATS_EXTRA = {
   straw: ({ accent }) => (
     <group position={[0, 0.452, 0]} rotation={[-0.1, 0, 0.05]}>
@@ -197,6 +230,59 @@ export const HATS_EXTRA = {
   ),
   // ⭐ 별 뽑기
   starCrown: () => <StarCrown />,
+  // 🌱 레벨 보상
+  cloverPin: () => (
+    <group position={[0.052, 0.492, 0.04]} rotation={[0, 0, -0.28]}>
+      <mesh material={toon('#5fae6a')} position={[0, 0.012, 0]}>
+        <cylinderGeometry args={[0.006, 0.008, 0.035, 5]} />
+      </mesh>
+      {/* 하트 모양 잎 네 장 (앞에서 잘 보이게 살짝만 뒤로 눕힌다) */}
+      <group position={[0, 0.05, 0.004]} rotation={[-0.5, 0, 0]}>
+        {[0, 1, 2, 3].map((i) => {
+          const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          return (
+            <group key={i} position={[Math.cos(a) * 0.03, Math.sin(a) * 0.03, 0]} rotation={[0, 0, a]}>
+              {[-1, 1].map((s) => (
+                <mesh key={s} material={toon(i % 2 ? '#6fcf6a' : '#8fe08a')} position={[0.005, s * 0.012, 0]} scale={[1, 1, 0.4]}>
+                  <sphereGeometry args={[0.02, 8, 6]} />
+                </mesh>
+              ))}
+            </group>
+          );
+        })}
+        <mesh material={glow('#eaffd0', 1.4)} position={[0, 0, 0.009]}>
+          <sphereGeometry args={[0.007, 6, 5]} />
+        </mesh>
+      </group>
+    </group>
+  ),
+  pilotGoggles: ({ accent }) => (
+    <group position={[0, 0.37, 0]}>
+      {/* 머리를 두른 끈 */}
+      <mesh material={toon('#7a5034')} position={[0, 0.062, 0]} rotation={[Math.PI / 2 + 0.12, 0, 0]}>
+        <torusGeometry args={[0.118, 0.012, 6, 22]} />
+      </mesh>
+      {/* 이마 위에 올린 고글 */}
+      {pair((s) => (
+        <group position={[s * 0.043, 0.072, 0.108]} rotation={[-0.22, s * 0.2, 0]}>
+          <mesh material={glow(NEON.gold, 0.9)}>
+            <torusGeometry args={[0.03, 0.008, 6, 16]} />
+          </mesh>
+          <mesh material={glow('#9fe8ff', 0.9)}>
+            <circleGeometry args={[0.028, 14]} />
+          </mesh>
+          <mesh position={[-0.008, 0.01, 0.002]}>
+            <circleGeometry args={[0.007, 8]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </group>
+      ))}
+      <mesh material={toon(accent)} position={[0, 0.074, 0.117]}>
+        <boxGeometry args={[0.03, 0.012, 0.01]} />
+      </mesh>
+    </group>
+  ),
+  keeperCrown: () => <KeeperCrown />,
 };
 
 // ───────────────────────── 머리 모양 ─────────────────────────
@@ -626,9 +712,13 @@ export const ACCS_EXTRA = {
 
 // ───────────────────────── 망토 ─────────────────────────
 // 색이 정해진 망토, 그리고 흰 털이 달린 겨울 망토
-export const CAPE_FIXED = { xmas: '#d9363e', snow: '#bfe6ff', galaxy: '#2a1f5c' };
+export const CAPE_FIXED = { xmas: '#d9363e', snow: '#bfe6ff', galaxy: '#2a1f5c', keeper: '#27336e' };
+// 세로 줄무늬 망토: 색 띠를 나란히 (glow: 스스로 빛난다)
+export const CAPE_STRIPES = {
+  rainbow: { colors: ['#ff7a7a', '#ffb84a', '#ffe066', '#8fe08a', '#7cc4ff', '#c79bff'] },
+  aurora: { colors: ['#6ff3ff', '#8fffc8', '#b48cff', '#ff8fd0', '#b48cff', '#8fffc8', '#6ff3ff'], glow: 0.9 }, // 🌱 레벨 35 보상
+};
 export const CAPE_FUR = new Set(['xmas', 'snow']);
-export const CAPE_RAINBOW = ['#ff7a7a', '#ffb84a', '#ffe066', '#8fe08a', '#7cc4ff', '#c79bff'];
 
 // ───────────────────────── 탈것 ─────────────────────────
 // lift: 캐릭터를 띄우는 높이 · sit: 앉는다(다리를 앞으로) · hover: 둥실둥실 · lean: 움직일 때 앞으로 숙임 · wobble: 움직일 때 좌우 흔들림
@@ -640,6 +730,9 @@ export const RIDES = {
   car: { lift: 0, sit: true, hideLegs: true, lean: 0, wobble: 0.012 },
   sled: { lift: 0, sit: true, lean: 0.05, wobble: 0.02 },
   snowboard: { lift: 0.024, lean: 0.1, wobble: 0.05 },
+  // 🌱 레벨 보상
+  starBoard: { lift: 0.085, hover: 0.012, lean: 0.1, wobble: 0.03 },
+  meteor: { lift: 0.13, sit: true, hover: 0.014, lean: 0.12 },
 };
 
 // 탈것의 모양. 발 높이가 y 0 (땅은 y -lift)
@@ -778,6 +871,71 @@ export function Ride({ type, accent }) {
         <mesh material={glow('#ff5c6c', 1.3)} position={[0, 0.085, -0.208]}>
           <boxGeometry args={[0.16, 0.014, 0.008]} />
         </mesh>
+      </group>
+    );
+  if (type === 'starBoard')
+    return (
+      <group position={[0, -0.02, 0]}>
+        {/* 다섯 갈래 별 모양 판 */}
+        <mesh material={glow(NEON.gold, 1.2)} rotation={[0, Math.PI / 10, 0]}>
+          <cylinderGeometry args={[0.085, 0.085, 0.016, 5]} />
+        </mesh>
+        {[0, 1, 2, 3, 4].map((i) => {
+          const a = (i / 5) * Math.PI * 2;
+          return (
+            <mesh key={i} material={glow(NEON.gold, 1.2)} position={[Math.sin(a) * 0.118, 0, Math.cos(a) * 0.118]} rotation={[Math.PI / 2, 0, -a]} scale={[1, 1, 0.16]}>
+              <coneGeometry args={[0.05, 0.1, 3]} />
+            </mesh>
+          );
+        })}
+        <mesh material={glow('#fff8d0', 1.9)} position={[0, 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.045, 16]} />
+        </mesh>
+        {/* 뒤로 흩날리는 별가루 */}
+        {[
+          [0.03, 0.0, -0.2, '#fff4b0'],
+          [-0.04, 0.02, -0.25, '#6ff3ff'],
+          [0.01, -0.01, -0.3, '#ff8fd0'],
+        ].map(([x, y, z, c], i) => (
+          <mesh key={i} material={glow(c, 1.8)} position={[x, y, z]}>
+            <octahedronGeometry args={[0.014 - i * 0.003, 0]} />
+          </mesh>
+        ))}
+      </group>
+    );
+  if (type === 'meteor')
+    return (
+      <group position={[0, 0.0, 0]}>
+        <mesh material={toon('#7b7396')} position={[0, 0.0, 0.01]} scale={[1, 0.7, 1.25]}>
+          <dodecahedronGeometry args={[0.105, 0]} />
+        </mesh>
+        {[
+          [0.05, 0.045, 0.06, 0.02],
+          [-0.06, 0.03, -0.02, 0.026],
+          [0.02, 0.05, -0.07, 0.018],
+        ].map(([x, y, z, r], i) => (
+          <mesh key={i} material={glow(['#6ff3ff', '#ffd76a', '#ff8fd0'][i], 1.6)} position={[x, y, z]}>
+            <sphereGeometry args={[r, 8, 6]} />
+          </mesh>
+        ))}
+        {/* 불꽃 꼬리 */}
+        {[
+          [0.075, '#ff8a4a', 0.26],
+          [0.05, '#ffd76a', 0.2],
+          [0.028, '#fff8d0', 0.14],
+        ].map(([r, c, len], i) => (
+          <mesh key={i} material={glow(c, 1.5 + i * 0.3)} position={[0, 0.0, -0.1 - len / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[r, len, 8]} />
+          </mesh>
+        ))}
+        {[
+          [0.07, 0.03, -0.3],
+          [-0.06, -0.02, -0.36],
+        ].map((p, i) => (
+          <mesh key={i} material={glow('#ffd76a', 1.9)} position={p}>
+            <octahedronGeometry args={[0.014, 0]} />
+          </mesh>
+        ))}
       </group>
     );
   if (type === 'sled')

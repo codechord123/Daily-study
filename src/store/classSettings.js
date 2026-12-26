@@ -10,6 +10,8 @@ const DEFAULTS = {
   override: { math: [2], english: [0, 1, 2, 3, 4], korean: [2], social: [2], science: [0] },
   travelOpen: true,
   gachaOpen: true, // ⭐ 별 뽑기 (선생님이 끌 수 있다)
+  levelOpen: true, // 🌱 레벨·배움 포인트 (선생님이 끌 수 있다. 꺼도 그동안의 기록은 남는다)
+  levelTags: true, // 이름표에 레벨을 보여 줄지 (끄면 친구끼리 레벨이 보이지 않는다)
   tagOpen: true, // 별 술래잡기 (오늘 미션·오답 노트·오늘 다시 볼 문제까지 모두 푼 학생만)
   teacherPin: '0000',
   blocked: [],

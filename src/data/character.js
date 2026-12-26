@@ -25,6 +25,8 @@ const w = (id, name) => o(id, name, 0, { season: 'winter' });
 // 겨울 대규모 업데이트(2026-12)에 새로 나온 것: 꾸미기 창에 NEW 표시 (fresh)
 const n = (id, name, price, extra) => o(id, name, price, { fresh: true, ...extra });
 const wn = (id, name, extra) => o(id, name, 0, { season: 'winter', fresh: true, ...extra });
+// 🌱 레벨 보상: 그 레벨이 되면 열린다 (engine/growthRewards.js). 값이 없고, 사지도 뽑지도 못한다
+const lv = (id, name, level, extra) => o(id, name, 0, { level, ...extra });
 // ⭐ 별 뽑기에서만 나오는 것 (engine/gacha.js). 값이 없고 뽑은 학생만 쓴다
 const g = (id, name, rarity, extra) => o(id, name, 0, { gacha: rarity, fresh: true, ...extra });
 /** 철 한정 꾸미기를 지금 새로 받을 수 있는지 */
@@ -74,6 +76,7 @@ export const OPTION_SLOTS = {
       n('straw', '밀짚모자', 45), n('tiara', '티아라', 90), n('explorer', '탐험가 모자', 60), n('bearEars', '곰돌이 머리띠', 45),
       n('dinoHood', '공룡 모자', 70), n('propeller', '프로펠러 모자', 60),
       wn('elfHat', '요정 모자'), wn('snowPin', '눈꽃 머리핀'), g('starCrown', '별 왕관', 'rare'),
+      lv('cloverPin', '네잎클로버 핀', 3), lv('pilotGoggles', '조종사 고글', 20), lv('keeperCrown', '별지기 왕관', 40),
     ],
   },
   outfit: {
@@ -88,7 +91,7 @@ export const OPTION_SLOTS = {
   },
   cape: {
     label: '망토',
-    options: [o('none', '없음'), o('plain', '망토', 60), o('stars', '별무늬 망토', 90), w('xmas', '크리스마스 망토'), w('snow', '눈꽃 망토'), n('galaxy', '은하수 망토', 120), g('rainbow', '무지개 망토', 'rare')],
+    options: [o('none', '없음'), o('plain', '망토', 60), o('stars', '별무늬 망토', 90), w('xmas', '크리스마스 망토'), w('snow', '눈꽃 망토'), n('galaxy', '은하수 망토', 120), g('rainbow', '무지개 망토', 'rare'), lv('keeper', '별지기 망토', 12), lv('aurora', '오로라 망토', 35)],
   },
   acc: {
     label: '소품',
@@ -108,7 +111,7 @@ export const OPTION_SLOTS = {
     label: '탈것',
     options: [
       o('none', '없음'), n('skateboard', '스케이트보드', 70), n('cloud', '구름', 120), n('broom', '마법 빗자루', 100), n('car', '꼬마 자동차', 150),
-      wn('sled', '썰매'), wn('snowboard', '스노보드'),
+      wn('sled', '썰매'), wn('snowboard', '스노보드'), lv('starBoard', '별똥별 보드', 16), lv('meteor', '전설의 유성', 50),
     ],
   },
   pet: {
@@ -122,7 +125,7 @@ export const OPTION_SLOTS = {
       n('panda', '판다', 80), n('squirrel', '다람쥐', 70), n('hedgehog', '고슴도치', 70), n('dino', '아기 공룡', 110),
       n('duck', '아기 오리', 50), n('frog', '개구리', 50), n('bee', '꿀벌', 80), n('butterfly', '나비', 80),
       n('ghost', '꼬마 유령', 100), n('slime', '말랑 슬라임', 60),
-      wn('polarBear', '아기 북극곰'), wn('arcticFox', '북극여우'), g('phoenix', '아기 불사조', 'epic'),
+      wn('polarBear', '아기 북극곰'), wn('arcticFox', '북극여우'), g('phoenix', '아기 불사조', 'epic'), lv('starBaby', '아기 별', 25),
     ],
   },
 };

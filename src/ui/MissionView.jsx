@@ -9,7 +9,8 @@ import { sfx } from '../services/sound';
 import { speak, canSpeak, stopSpeaking } from '../services/speech';
 import { playClip, stopClip } from '../services/enAudio';
 import { englishSource } from '../services/enClips';
-import { recordAnswer, markConfused, reportQuestion, REPORT_REASONS, dueReviews } from '../store/learnStore';
+import { recordAnswer, markConfused, reportQuestion, REPORT_REASONS, dueReviews, qId } from '../store/learnStore';
+import { GrowthGain, mergeGain } from './GrowthBits';
 import { QUEST_BY_ID, PRINCE_REWARD } from '../data/prince';
 import { ITEM_BY_ID } from '../data/items';
 import { isBlockedQ, blockedSet, openNotes, activeReviews } from '../engine/blocking';
@@ -101,7 +102,7 @@ function RewardRow({ label, value, delay }) {
 }
 
 // 어린 왕자의 부탁을 다 들어준 뒤: 고마움의 말과 한정 선물
-function PrinceResult({ quest, gain, onExit }) {
+function PrinceResult({ quest, gain, xp, onExit }) {
   useEffect(() => {
     const t = setTimeout(() => sfx('buy'), 600);
     return () => clearTimeout(t);
@@ -116,6 +117,7 @@ function PrinceResult({ quest, gain, onExit }) {
       <div className="reward panel">
         <div className="reward-row"><span>🎁 선물</span><b>{ITEM_BY_ID[quest.gift]?.name}</b></div>
         <div className="reward-row"><span>✦ 별가루</span><b>+{gain}</b></div>
+        {xp > 0 && <div className="reward-row"><span>🌱 배움 포인트</span><b>+{xp}</b></div>}
         <p className="result-note small">선물은 꾸미기 → 가방에 들어 있어요</p>
       </div>
       <button className="btn btn-primary btn-block result-go" onClick={onExit}>
@@ -144,7 +146,7 @@ export function PrinceFace() {
   );
 }
 
-function Result({ correct, total, reward, practice, mode, wrongCount, reviewGain, onExit, onReview, onPractice }) {
+function Result({ correct, total, reward, practice, mode, wrongCount, reviewGain, growth, onExit, onReview, onPractice }) {
   const totalV = useCountUp(reward?.total ?? 0, 1100, 1300);
   const stars = Math.round((correct / total) * 5);
   useEffect(() => {
@@ -187,6 +189,7 @@ function Result({ correct, total, reward, practice, mode, wrongCount, reviewGain
       ) : (
         practice && <p className="result-note">연습이라 별가루는 없어요. 아침 미션은 내일 다시 열려요.</p>
       )}
+      {growth && <GrowthGain run={growth} delay={reward ? 1500 : 500} />}
       <div className="result-actions">
         {wrongCount > 0 && (
           <button className="btn result-sub" onClick={onReview}>
@@ -263,6 +266,12 @@ export default function MissionView() {
   }, [mode, missionMode, profile.sid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [reviewGain, setReviewGain] = useState(0);
   const [princeGain, setPrinceGain] = useState(0);
+  // 🌱 이번에 받은 배움 포인트 (문제마다 더해 두었다가 결과 화면에서 보여 준다). xp0: 시작할 때의 누적 포인트
+  const [xpRun, setXpRun] = useState(() => ({ xp0: profile.growth?.xp ?? 0, xp: 0, parts: {}, levelUps: [], badges: [], quests: [], questBonus: false, capped: false }));
+  const addXp = useCallback((res) => {
+    if (res) setXpRun((run) => mergeGain(run, res));
+    return res;
+  }, []);
   const quest = mode === 'prince' ? QUEST_BY_ID[missionMode.questId] : null;
   const [wrongCount, setWrongCount] = useState(0);
   const resumeAt = saved ? Math.min(saved.results.length, questions.length - 1) : 0;
@@ -318,11 +327,28 @@ export default function MissionView() {
       setMission({ results: next });
       if (mode === 'daily' && !practice) saveProgress(profile.sid, next);
       // 학습 기록: 성취기준별 정답, 틀린 문제는 1·3·7일 뒤 다시
-      recordAnswer(profile.sid, q, ok, value);
+      const { graduated } = recordAnswer(profile.sid, q, ok, value);
+      // 🌱 배움 포인트: 맞힌 문제뿐 아니라 풀어 본 것·예전에 틀린 문제를 다시 맞힌 것에도
+      const id = qId(q);
+      const note = (profile.wrongNotes ?? []).find((n) => !n.cleared && qId(n.q) === id);
+      const gained = addXp(
+        useGame.getState().gainXp({
+          type: 'answer',
+          mode: mode === 'prince' ? 'prince' : mode === 'review' ? (missionMode.source === 'queue' ? 'queue' : 'note') : practice ? 'practice' : 'daily',
+          ok,
+          level: q.level,
+          subject: q.subject,
+          review: !!q.review,
+          graduated,
+          combo: ok ? combo + 1 : 0,
+          fixed: ok && !!note && (mode === 'review' || !!q.review),
+          noteSource: note?.source ?? q.noteSource,
+        }),
+      );
       missionFx(ok ? 'correct' : 'wrong');
       if (ok) sfx('correct', combo + 1);
       else sfx('wrong');
-      setFeedback({ ok, picked: value, cheer: CHEERS[Math.floor(Math.random() * CHEERS.length)] });
+      setFeedback({ ok, picked: value, cheer: CHEERS[Math.floor(Math.random() * CHEERS.length)], xp: gained?.xp ?? 0 });
       // 휴대폰: 카드가 길어 정답 안내가 화면 밖이면 보이는 곳까지 내려 준다
       setTimeout(() => document.querySelector('.q-card .feedback')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
       if (q.subject === 'english') setTimeout(() => sayEnglish(q, true), 500);
@@ -342,7 +368,7 @@ export default function MissionView() {
         if (r) setBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2, id: performance.now() });
       }
     },
-    [feedback, finished, q, results, combo, setMission, missionFx, mode, practice, clearWrong, noteWrong],
+    [feedback, finished, q, results, combo, setMission, missionFx, mode, practice, clearWrong, noteWrong, addXp, missionMode, profile.wrongNotes],
   );
 
   const next = useCallback(() => {
@@ -364,6 +390,7 @@ export default function MissionView() {
     if (mode === 'prince') {
       const quest = QUEST_BY_ID[missionMode.questId];
       setPrinceGain(useGame.getState().completePrince(quest.id, quest.gift, PRINCE_REWARD));
+      addXp(useGame.getState().gainXp({ type: 'prince' }));
     } else if (!practice) {
       // 과목별 맞힌 수 / 문제 수
       const subjects = {};
@@ -372,13 +399,16 @@ export default function MissionView() {
         t[1] += 1;
         if (results[i]) t[0] += 1;
       });
-      setReward(completeMission({ correct, total: questions.length, subjects, fixed: questions.filter((qq, i) => qq.review && results[i]).length }));
+      const got = completeMission({ correct, total: questions.length, subjects, fixed: questions.filter((qq, i) => qq.review && results[i]).length });
+      setReward(got);
+      // 🌱 미션을 끝까지 한 값 (오늘 처음 끝냈을 때만)
+      if (got) addXp(useGame.getState().gainXp({ type: 'mission', correct, total: questions.length, streak: got.streak, week5: got.weekBonus > 0 }));
       saveProgress(profile.sid, null);
     }
     setWrongCount(openNotes(useGame.getState().profile.wrongNotes).length);
     missionFx('complete');
     setFinished(true);
-  }, [idx, questions, results, practice, completeMission, missionFx, mode, missionMode]);
+  }, [idx, questions, results, practice, completeMission, missionFx, mode, missionMode, addXp]);
 
   const pressKey = useCallback(
     (k) => {
@@ -501,7 +531,7 @@ export default function MissionView() {
 
       <div className="mission-stage" data-nosfx>
         {finished && quest ? (
-          <PrinceResult quest={quest} gain={princeGain} onExit={exit} />
+          <PrinceResult quest={quest} gain={princeGain} xp={xpRun.xp} onExit={exit} />
         ) : finished ? (
           <Result
             correct={results.filter(Boolean).length}
@@ -511,6 +541,7 @@ export default function MissionView() {
             mode={mode}
             wrongCount={mode === 'review' ? 0 : wrongCount}
             reviewGain={reviewGain}
+            growth={xpRun.xp > 0 ? xpRun : null}
             onExit={exit}
             onReview={() => startMission({ type: 'review', at: Date.now() })}
             onPractice={() => {
@@ -652,7 +683,10 @@ export default function MissionView() {
             {feedback && (
               <div className={`feedback ${feedback.ok ? 'ok' : 'no'}`} role="status">
                 <div>
-                  <p className="fb-title">{feedback.ok ? feedback.cheer : '괜찮아요, 다시 보면 돼요'}</p>
+                  <p className="fb-title">
+                    {feedback.ok ? feedback.cheer : '괜찮아요, 다시 보면 돼요'}
+                    {feedback.xp > 0 && <span className="xp-pop" title={feedback.ok ? '배움 포인트' : '풀어 본 것도 배움 포인트가 돼요'}>🌱 +{feedback.xp}</span>}
+                  </p>
                   {!feedback.ok && (
                     <p className="fb-answer">
                       정답은 <b><RichText text={correctLabel()} /></b>
@@ -671,6 +705,9 @@ export default function MissionView() {
                       onClick={() => {
                         markConfused(profile.sid, q);
                         setConfused(true);
+                        // 🌱 솔직하게 표시한 것도 배움 (하루 몇 번까지)
+                        const r = addXp(useGame.getState().gainXp({ type: 'honest', subject: q.subject }));
+                        if (r?.xp) useUI.getState().showToast(`솔직하게 표시했어요 🌱 +${r.xp}`);
                       }}
                     >
                       {confused ? '✓ 내일 다시 볼게요' : '🤔 사실 헷갈렸어요'}

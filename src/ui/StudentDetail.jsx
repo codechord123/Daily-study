@@ -1,4 +1,5 @@
 // 선생님 화면 · 학생 한 명 자세히: 성취기준별 정답률(반 평균과 비교), 최근 기록, 오답·다시 볼 문제, 자주 틀린 문제
+import { GrowthCard } from './GrowthBits';
 import { useMemo, useState } from 'react';
 import { ROSTER } from '../data/classroom';
 import { loadProfile } from '../store/profileStore';
@@ -69,6 +70,7 @@ export default function StudentDetail({ sid, questionOf, onClose }) {
               <div className="stat"><b>{notes.length}</b><span>남은 오답</span></div>
               <div className="stat"><b>{l.review.length}</b><span>다시 볼 문제</span></div>
             </div>
+            <GrowthCard profile={p} />
 
             <div className="rec-card">
               <h3>성취기준별 정답률 <small>막대: 이 학생 · 선: 반 평균</small></h3>

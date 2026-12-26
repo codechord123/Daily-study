@@ -49,6 +49,9 @@ export const PLANET_TINTS = [
   // ⭐ 별 뽑기에서만 나오는 색 (gacha: 등급). 뽑은 학생만 고를 수 있다
   { id: 'aurum', name: '황금빛 별', base: '#ffdc52', shade: '#d9741c', gacha: 'epic' },
   { id: 'cosmos', name: '우주빛 별', base: '#ff9ad5', shade: '#3a2a8c', gacha: 'epic' },
+  // 🌱 레벨 보상 색 (level: 그 레벨부터 고를 수 있다)
+  { id: 'dawn', name: '새벽 하늘 별', base: '#ffd9c2', shade: '#5b6fd6', level: 8 },
+  { id: 'deepSpace', name: '깊은 우주 별', base: '#6f7cff', shade: '#140c40', level: 30 },
 ];
 
 // 별 꾸미기: 고리 · 위성 · 빛 무리
@@ -112,6 +115,7 @@ export const PLANET_DECO = {
     { id: 'lime', name: '라임빛', color: '#c8ff6a', gacha: 'common' },
     { id: 'coral', name: '산호빛', color: '#ff8a70', gacha: 'common' },
     { id: 'royal', name: '바닷속 파랑', color: '#6f8cff', gacha: 'common' },
+    { id: 'starlight', name: '별지기의 빛', color: '#fff0a8', level: 22 }, // 🌱 레벨 보상
   ],
 };
 

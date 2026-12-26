@@ -8,7 +8,7 @@ import { normalizeLook, SPECIES_WITH_HAIR } from '../data/character';
 import { NEON } from '../theme/tokens';
 import Pet from './Pet';
 import { SPECIES_EXTRA, TAIL_EXTRA, SHINY_EYES, ORANGE_LEGS, SNOW_BASE } from './CharacterSpecies';
-import { HATS_EXTRA, HAIR_EXTRA, OUTFITS_EXTRA, ACCS_EXTRA, CAPE_FIXED, CAPE_FUR, CAPE_RAINBOW, RIDES, Ride } from './CharacterExtra';
+import { HATS_EXTRA, HAIR_EXTRA, OUTFITS_EXTRA, ACCS_EXTRA, CAPE_FIXED, CAPE_FUR, CAPE_STRIPES, RIDES, Ride } from './CharacterExtra';
 
 const EMOTE_MS = 2600;
 const INK = '#2a2346';
@@ -842,10 +842,10 @@ function Cape({ type, color, capeRef }) {
     <>
       <group ref={capeRef} position={[0, 0.25, -0.06]}>
         <group position={[0, -0.1, -0.02]} rotation={[0.15, 0, 0]}>
-          {type === 'rainbow' ? (
-            CAPE_RAINBOW.map((c, i) => (
-              <mesh key={c} material={toon(c)}>
-                <coneGeometry args={[0.13, 0.22, 3, 1, true, Math.PI * (0.6 + (i * 0.8) / 6), (Math.PI * 0.8) / 6]} />
+          {CAPE_STRIPES[type] ? (
+            CAPE_STRIPES[type].colors.map((c, i, all) => (
+              <mesh key={i} material={CAPE_STRIPES[type].glow ? glow(c, CAPE_STRIPES[type].glow) : toon(c)}>
+                <coneGeometry args={[0.13, 0.22, 3, 1, true, Math.PI * (0.6 + (i * 0.8) / all.length), (Math.PI * 0.8) / all.length]} />
               </mesh>
             ))
           ) : (
@@ -876,7 +876,20 @@ function Cape({ type, color, capeRef }) {
               <octahedronGeometry args={[i % 2 ? 0.008 : 0.012, 0]} />
             </mesh>
           ))}
-        {type === 'rainbow' &&
+        {type === 'keeper' && (
+          <>
+            {/* 가운데 큰 별과 금빛 밑단 */}
+            <mesh material={glow(NEON.gold, 1.7)} position={[0, -0.11, -0.108]} scale={[1, 1.3, 0.4]}>
+              <octahedronGeometry args={[0.026, 0]} />
+            </mesh>
+            {[-0.075, -0.04, 0, 0.04, 0.075].map((x) => (
+              <mesh key={x} material={glow(NEON.gold, 1.4)} position={[x, -0.2, -0.118 + Math.abs(x) * 0.35]}>
+                <sphereGeometry args={[0.009, 6, 5]} />
+              </mesh>
+            ))}
+          </>
+        )}
+        {(type === 'rainbow' || type === 'aurora') &&
           [[-0.04, -0.1], [0.05, -0.16]].map(([x, y], i) => (
             <mesh key={i} material={glow('#ffffff', 1.6)} position={[x, y, -0.105 - (y + 0.1) * -0.15]}>
               <octahedronGeometry args={[0.011, 0]} />
@@ -1150,7 +1163,8 @@ function Jetpack({ thrustRef }) {
 
 const _tagPos = new THREE.Vector3();
 
-export default function Character({ look: rawLook, movingRef, moving, name, emote, emoteAt, isMe, scale = 1, jetpack, thrustRef, noPet, tagClass }) {
+// level: 이름표 앞에 붙는 레벨 (없으면 안 보인다)
+export default function Character({ look: rawLook, movingRef, moving, name, emote, emoteAt, isMe, scale = 1, jetpack, thrustRef, noPet, tagClass, level }) {
   const body = useRef();
   const legL = useRef();
   const legR = useRef();
@@ -1273,7 +1287,12 @@ export default function Character({ look: rawLook, movingRef, moving, name, emot
           <Html center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
           <div className="char-tag" ref={tagEl}>
             <div className="emote-bubble" key={emoteAt} style={{ display: showEmote ? undefined : 'none' }}>{emote}</div>
-            {name && <div className={`name-tag ${isMe ? 'is-me' : ''} ${tagClass ?? ''}`}>{name}</div>}
+            {name && (
+              <div className={`name-tag ${isMe ? 'is-me' : ''} ${tagClass ?? ''}`}>
+                {level > 0 && <b className="tag-lv">{level}</b>}
+                {name}
+              </div>
+            )}
           </div>
           </Html>
         </group>

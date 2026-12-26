@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { priceOf, freeDecorOn, getSettings, dayLabelOf } from '../store/classSettings';
-import { useGame, todayKey, ownsPlanetPart, ownsCharPart } from '../store/useGame';
+import { useGame, todayKey, ownsPlanetPart, ownsCharPart, growthOn } from '../store/useGame';
+import { levelOf } from '../engine/growth';
 import { useUI } from '../store/useUI';
 import { ITEMS, ITEM_BY_ID, ITEM_CATEGORIES, WINTER_UNTIL, categoryOpen, isSeasonal } from '../data/items';
 import { OPTION_SLOTS, COLOR_SLOTS, PALETTE, LOOK_GROUPS, normalizeLook, SPECIES_WITH_HAIR, seasonOpen } from '../data/character';
@@ -133,7 +134,11 @@ function Tints() {
   const showToast = useUI((s) => s.showToast);
   const owned = (slot, p) => ownsPlanetPart(profile, slot, p);
   const gachaOnly = () => showToast('⭐ 별 뽑기에서만 나와요');
+  const myLevel = levelOf(profile);
+  const levelOnly = (p) => showToast(`🌱 레벨 ${p.level}이 되면 열려요 (지금 Lv.${myLevel})`);
+  const levels = growthOn(); // 선생님이 레벨을 꺼 두면 레벨 보상은 보이지 않는다
   const pickDeco = (slot, p) => {
+    if (p.level && !owned(slot, p)) return levelOnly(p);
     if (p.gacha && !owned(slot, p)) return gachaOnly();
     if (!owned(slot, p) && profile.stardust < p.price) return showToast(`별가루가 ${p.price - profile.stardust}개 더 필요해요`);
     const bought = !owned(slot, p);
@@ -147,18 +152,18 @@ function Tints() {
       <div className="look-row">
         <span className="look-label">별 색</span>
         <div className="swatches">
-          {PLANET_TINTS.map((t) => {
-            const locked = t.gacha && !profile.ownedParts.includes(`planet:tint:${t.id}`);
+          {PLANET_TINTS.filter((t) => !t.level || levels).map((t) => {
+            const locked = t.level ? !owned('tint', t) : t.gacha && !profile.ownedParts.includes(`planet:tint:${t.id}`);
             return (
               <button
                 key={t.id}
                 className={`swatch ${profile.planet.tint === t.id ? 'on' : ''} ${locked ? 'is-locked' : ''}`}
                 style={{ background: `radial-gradient(circle at 35% 30%, ${t.base}, ${t.shade})` }}
-                onClick={() => (locked ? gachaOnly() : (sfx('rotate'), setTint(t.id)))}
-                aria-label={`별 색 ${t.name ?? t.id}${locked ? ' (별 뽑기에서 나와요)' : ''}`}
+                onClick={() => (locked ? (t.level ? levelOnly(t) : gachaOnly()) : (sfx('rotate'), setTint(t.id)))}
+                aria-label={`별 색 ${t.name ?? t.id}${locked ? (t.level ? ` (레벨 ${t.level}부터)` : ' (별 뽑기에서 나와요)') : ''}`}
                 data-nosfx
               >
-                {locked && <span aria-hidden>⭐</span>}
+                {locked && <span aria-hidden className={t.level ? 'sw-lv' : undefined}>{t.level ? `Lv.${t.level}` : '⭐'}</span>}
               </button>
             );
           })}
@@ -170,8 +175,8 @@ function Tints() {
           <div key={slot} className="look-row">
             <span className="look-label">{DECO_LABEL[slot]}</span>
             <div className="opt-grid">
-              {parts.map((p) => (
-                <OptCard key={p.id} kind="deco" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={cur === p.id} onClick={() => pickDeco(slot, p)} gacha={!!p.gacha} />
+              {parts.filter((p) => !p.level || levels).map((p) => (
+                <OptCard key={p.id} kind="deco" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={cur === p.id} onClick={() => pickDeco(slot, p)} gacha={!!p.gacha} badge={p.level ? `🌱 Lv.${p.level}` : undefined} />
               ))}
             </div>
           </div>
@@ -192,7 +197,10 @@ function Looks() {
   const look = normalizeLook(profile.planet.character);
   const owned = (slot, p) => ownsCharPart(profile, slot, p);
   const winterOpen = seasonOpen(todayKey());
+  const myLevel = levelOf(profile);
+  const levels = growthOn(); // 선생님이 레벨을 꺼 두면 레벨 보상은 보이지 않는다
   const tryWear = (slot, p) => {
+    if (p.level && !owned(slot, p)) return showToast(`🌱 레벨 ${p.level}이 되면 열려요 (지금 Lv.${myLevel})`);
     if (p.gacha && !owned(slot, p)) return showToast('⭐ 별 뽑기에서만 나와요');
     if (!p.season && !owned(slot, p) && profile.stardust < p.price) return showToast(`별가루가 ${p.price - profile.stardust}개 더 필요해요`);
     const bought = !owned(slot, p);
@@ -250,9 +258,10 @@ function Looks() {
             <div className="opt-grid">
               {OPTION_SLOTS[slot].options
                 .filter((p) => !p.season || winterOpen || owned(slot, p)) // 철 지난 한정 꾸미기는 받아 둔 것만 보인다
+                .filter((p) => !p.level || levels)
                 .filter((p) => !onlyNew || p.fresh || look[slot] === p.id)
                 .map((p) => (
-                  <OptCard key={p.id} kind="char" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={look[slot] === p.id} onClick={() => tryWear(slot, p)} gacha={!!p.gacha} badge={p.season ? '❄️ 무료' : undefined} fresh={p.fresh} />
+                  <OptCard key={p.id} kind="char" k={`${slot}:${p.id}`} name={p.name} price={p.price} owned={owned(slot, p)} on={look[slot] === p.id} onClick={() => tryWear(slot, p)} gacha={!!p.gacha} badge={p.season ? '❄️ 무료' : p.level ? `🌱 Lv.${p.level}` : undefined} fresh={p.fresh} />
                 ))}
             </div>
           </div>

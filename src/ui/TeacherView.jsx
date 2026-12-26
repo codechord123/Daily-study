@@ -27,6 +27,7 @@ import { SUBJECT_META } from '../data/missions/grade5';
 import { curriculumPosition, unitTitles, buildDailyMission, UNIT_TITLES, MISSION_COUNTS } from '../engine/dailyMission';
 
 import { openNotes } from '../engine/blocking';
+import { growthView, levelInfo, weekXp } from '../engine/growth';
 const SUBJECTS = ['math', 'english', 'korean', 'social', 'science'];
 const TAB_KEY = 'ds:teacher-tab';
 const T_TABS = [
@@ -110,8 +111,8 @@ function clearDemo() {
 }
 
 function toCSV(rows) {
-  const head = ['번호', '별명', '오늘 미션', '오늘 점수', '연속 출석', '미션한 날', '최근 정답률', ...SUBJECTS.map((s) => SUBJECT_META[s].label), '남은 오답', '별가루'];
-  const lines = rows.map((r) => [r.number, r.nickname, r.today ? 'O' : 'X', r.todayScore ?? '', r.streak, r.days, r.rate ?? '', ...SUBJECTS.map((s) => r.sub[s] ?? ''), r.notes, r.stardust].join(','));
+  const head = ['번호', '별명', '오늘 미션', '오늘 점수', '연속 출석', '미션한 날', '최근 정답률', ...SUBJECTS.map((s) => SUBJECT_META[s].label), '남은 오답', '별가루', '레벨', '이번 주 배움 포인트'];
+  const lines = rows.map((r) => [r.number, r.nickname, r.today ? 'O' : 'X', r.todayScore ?? '', r.streak, r.days, r.rate ?? '', ...SUBJECTS.map((s) => r.sub[s] ?? ''), r.notes, r.stardust, r.has ? r.level : '', r.has ? r.weekXp : ''].join(','));
   return '﻿' + [head.join(','), ...lines].join('\n');
 }
 
@@ -180,6 +181,9 @@ export default function TeacherView() {
         notes: openNotes(p?.wrongNotes).length,
         noteUnits: openNotes(p?.wrongNotes).map((n) => `${SUBJECT_META[n.q.subject]?.label} · ${n.q.unit ?? '기본'}`),
         stardust: p?.stardust ?? 0,
+        // 🌱 레벨: 레벨 기록이 아직 없는 학생(업데이트 뒤 들어오지 않음)은 남은 기록으로 어림한다
+        level: p ? levelInfo(growthView(p).xp).level : 0,
+        weekXp: p ? weekXp(growthView(p)) : 0,
       };
     });
   }, [today, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -313,6 +317,7 @@ export default function TeacherView() {
                 <th>별명</th>
                 <th>오늘</th>
                 <th>연속</th>
+                {settings.levelOpen !== false && <th title="배움 포인트로 오르는 레벨 · 이번 주에 받은 배움 포인트">레벨 <small>이번 주</small></th>}
                 <th>정답률</th>
                 {SUBJECTS.map((s) => (
                   <th key={s}>{SUBJECT_META[s].label}</th>
@@ -330,6 +335,17 @@ export default function TeacherView() {
                   </td>
                   <td>{r.today ? <span className="ok-pill">{r.todayScore}</span> : r.has ? <span className="no-pill">아직</span> : '–'}</td>
                   <td>{r.has ? `🔥${r.streak}` : '–'}</td>
+                  {settings.levelOpen !== false && (
+                    <td className="t-level">
+                      {r.has ? (
+                        <>
+                          <b className="lv-badge">Lv.{r.level}</b> <small>+{r.weekXp}</small>
+                        </>
+                      ) : (
+                        '–'
+                      )}
+                    </td>
+                  )}
                   <td className={r.rate !== null && r.rate < 60 ? 'low' : ''}>{r.rate ?? '–'}{r.rate !== null && '%'}</td>
                   {SUBJECTS.map((s) => (
                     <td key={s} className={r.sub[s] !== undefined && r.sub[s] < 50 ? 'low' : ''}>{r.sub[s] ?? '–'}</td>
@@ -426,6 +442,26 @@ export default function TeacherView() {
             <span />
           </button>
           <span className="muted">{settings.tagOpen !== false ? '오늘 미션과 오답 노트(오늘 다시 볼 문제까지)를 모두 푼 학생은 같은 별에 모인 친구들과 술래잡기를 할 수 있어요' : '술래잡기가 잠겨 있어요 (하던 판도 바로 끝나요)'}</span>
+
+          <label htmlFor="level-open">🌱 레벨·배움 포인트</label>
+          <button id="level-open" className={`toggle ${settings.levelOpen !== false ? 'on' : ''}`} onClick={() => setSettings({ levelOpen: settings.levelOpen === false })} aria-pressed={settings.levelOpen !== false}>
+            <span />
+          </button>
+          <span className="muted">
+            {settings.levelOpen !== false
+              ? '문제를 풀면 배움 포인트가 쌓여 레벨이 올라요. 맞힌 수뿐 아니라 끝까지 풀기·오답 정복·꾸준한 출석에도 줘요 (오늘의 도전·배지·레벨 보상 꾸미기)'
+              : '레벨이 꺼져 있어요. 그동안의 기록은 남아 있고, 다시 켜면 이어져요'}
+          </span>
+
+          {settings.levelOpen !== false && (
+            <>
+              <label htmlFor="level-tags">이름표에 레벨</label>
+              <button id="level-tags" className={`toggle ${settings.levelTags !== false ? 'on' : ''}`} onClick={() => setSettings({ levelTags: settings.levelTags === false })} aria-pressed={settings.levelTags !== false}>
+                <span />
+              </button>
+              <span className="muted">{settings.levelTags !== false ? '별 위 이름표와 친구 별에서 서로의 레벨·칭호가 보여요' : '레벨은 나만 보여요 (친구에게는 보이지 않아요)'}</span>
+            </>
+          )}
 
           <label htmlFor="gacha-open">⭐ 별 뽑기</label>
           <button id="gacha-open" className={`toggle ${settings.gachaOpen !== false ? 'on' : ''}`} onClick={() => setSettings({ gachaOpen: settings.gachaOpen === false })} aria-pressed={settings.gachaOpen !== false}>

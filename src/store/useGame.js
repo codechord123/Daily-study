@@ -2,15 +2,18 @@ import { create } from 'zustand';
 import { ITEM_BY_ID, categoryOpen, isSeasonal } from '../data/items';
 import { OPTION_SLOTS, COLOR_SLOTS, seasonOpen } from '../data/character';
 import { PLANET_DECO, PLANET_TINTS } from '../theme/tokens';
-import { priceOf } from './classSettings';
+import { priceOf, getSettings } from './classSettings';
 import { loadProfile, newProfile, saveProfile, onRemoteProfile, onSynced } from './profileStore';
 import { cloudEnabled, cloudSignOut, setUploadDelay } from '../services/cloud';
-import { qId } from './learnStore';
+import { qId, dueReviews, recentAccuracy } from './learnStore';
 import { refreshNotes } from '../engine/currentBank';
 import { rollGacha, applyGacha, gachaBlock } from '../engine/gacha';
+import { openNotes, activeReviews } from '../engine/blocking';
+import { award, backfillGrowth, normalizeGrowth, ensureQuests, pendingLevels, levelOf } from '../engine/growth';
+import { QUEST_BONUS, GROWTH_SUBJECTS } from '../data/growth';
 
 // 새 기능 안내 판 (ui/Onboarding.jsx NEWS_VERSION 과 같게)
-const NEWS_VERSION = 5;
+const NEWS_VERSION = 6;
 
 export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -42,9 +45,46 @@ function weekKey(d = new Date()) {
   return todayKey(m);
 }
 
-/** 별 꾸미기 한 칸을 가졌는지: 뽑기 전용(gacha)은 뽑은 학생만, 나머지는 무료이거나 산 것 */
+/** 🌱 레벨·배움 포인트를 쓰는지 (선생님이 끌 수 있다) */
+export const growthOn = () => getSettings().levelOpen !== false;
+/** 레벨 보상 꾸미기(level)를 쓸 수 있는지: 그 레벨이 됐을 때만. 사지도 뽑지도 못한다 */
+export const reachedLevel = (profile, part) => growthOn() && levelOf(profile) >= part.level;
+
+// 오늘의 도전을 만들 때 보는 학생의 지금 상태 (남은 오답·오늘 다시 볼 문제·약한 과목)
+function questCtx(p) {
+  let due = 0;
+  let weak = null;
+  try {
+    due = activeReviews(dueReviews(p.sid, 99)).length;
+    let low = 1;
+    for (const s of GROWTH_SUBJECTS) {
+      const a = recentAccuracy(p.sid, s);
+      if (a != null && a < low) {
+        low = a;
+        weak = s;
+      }
+    }
+  } catch {
+    /* 학습 기록을 못 읽어도 도전은 만든다 */
+  }
+  return { sid: p.sid, openNotes: openNotes(p.wrongNotes).length, dueReviews: due, weak, missionDone: p.lastMissionDate === todayKey() };
+}
+/**
+ * profile.growth 를 쓸 수 있게 한다: 없으면 지금까지의 기록으로 처음 레벨을 만들고, 오늘의 도전이 어제 것이면 새로 만든다.
+ * 돌려주는 값: 바뀐 것이 있는지
+ */
+function readyGrowth(p) {
+  const fresh = !p.growth;
+  const g = fresh ? backfillGrowth(p) : normalizeGrowth(p.growth);
+  const newQuests = ensureQuests(g, questCtx(p));
+  p.growth = g;
+  return fresh || newQuests;
+}
+
+/** 별 꾸미기 한 칸을 가졌는지: 뽑기 전용(gacha)은 뽑은 학생만, 레벨 보상(level)은 그 레벨부터, 나머지는 무료이거나 산 것 */
 export function ownsPlanetPart(profile, slot, part) {
   const key = `planet:${slot}:${part.id}`;
+  if (part.level) return reachedLevel(profile, part);
   if (part.gacha) return !!profile?.ownedParts?.includes(key);
   return priceOf(part.price) === 0 || !!profile?.ownedParts?.includes(key);
 }
@@ -55,6 +95,7 @@ export function ownsPlanetPart(profile, slot, part) {
  */
 export function ownsCharPart(profile, slot, part) {
   const key = `${slot}:${part.id}`;
+  if (part.level) return reachedLevel(profile, part); // 🌱 레벨 보상: 그 레벨부터 (무료 꾸미기 기간에도)
   if (part.gacha) return !!profile?.ownedParts?.includes(key); // ⭐ 별 뽑기 전용: 뽑은 것만 (무료 꾸미기 기간에도)
   if (part.season) return !!profile?.seasonParts?.includes(key);
   return priceOf(part.price) === 0 || !!profile?.ownedParts?.includes(key);
@@ -116,6 +157,7 @@ export const useGame = create((set, get) => {
       const profile = loadProfile(sid) ?? newProfile(sid);
       // 오답 노트의 문제 사본을 지금 문제로 (고친 문제는 고친 대로, 더 내지 않는 문제는 빼고)
       profile.wrongNotes = refreshNotes(profile.wrongNotes).notes;
+      if (growthOn()) readyGrowth(profile); // 🌱 레벨: 처음이면 지금까지의 기록으로 시작, 오늘의 도전 준비
       saveProfile(profile);
       try {
         sessionStorage.setItem(SESSION_KEY, sid);
@@ -266,6 +308,41 @@ export const useGame = create((set, get) => {
       return gain;
     },
 
+    // ───────── 🌱 성장 (레벨·배움 포인트) ─────────
+    // 배움 포인트 받기. ev 는 engine/growth.js 의 award 를 본다. 돌려주는 값: 받은 양·오른 레벨·새 배지 (꺼져 있으면 null)
+    gainXp(ev) {
+      if (!growthOn()) return null;
+      let res = null;
+      update((p) => {
+        readyGrowth(p);
+        res = award(p.growth, ev);
+        // 오늘의 도전을 모두 해냈으면 별가루도 조금 (하루 상한 안에서)
+        if (res.questBonus) res.stardust = earn(p, QUEST_BONUS.stardust);
+        return p;
+      });
+      return res;
+    },
+    // 레벨 업 축하를 보고 보상(별가루) 받기. 돌려주는 값: { levels, stardust(받을 양), gain(실제로 받은 양), title }
+    claimLevels() {
+      let out = null;
+      update((p) => {
+        if (!p.growth) return null;
+        const g = normalizeGrowth(p.growth);
+        const pend = pendingLevels(g);
+        if (!pend.levels.length) return null;
+        g.seen = pend.level;
+        p.growth = g;
+        out = { ...pend, gain: earn(p, pend.stardust) };
+        return p;
+      });
+      return out;
+    },
+    // 집 화면에 들어올 때: 레벨 기록이 없거나 날짜가 바뀌었으면 준비한다 (바뀐 것이 없으면 저장하지 않는다)
+    touchGrowth() {
+      if (!growthOn()) return;
+      update((p) => (readyGrowth(p) ? p : null));
+    },
+
     buyItem(itemId) {
       const item = ITEM_BY_ID[itemId];
       let ok = false;
@@ -348,6 +425,7 @@ export const useGame = create((set, get) => {
       update((p) => {
         const t = PLANET_TINTS.find((x) => x.id === tint);
         if (!t || (t.gacha && !p.ownedParts.includes(`planet:tint:${tint}`))) return null; // 뽑기 전용 색은 뽑은 학생만
+        if (t.level && !reachedLevel(p, t)) return null; // 레벨 보상 색은 그 레벨부터
         p.planet.tint = tint;
         ok = true;
         return p;
@@ -393,8 +471,9 @@ export const useGame = create((set, get) => {
         const part = PLANET_DECO[slot]?.find((x) => x.id === id);
         if (!part) return null;
         const key = `planet:${slot}:${id}`;
+        if (part.level && !reachedLevel(p, part)) return null; // 레벨 보상은 그 레벨부터
         if (part.gacha && !p.ownedParts.includes(key)) return null; // 뽑기에서만 얻는다
-        if (!part.gacha && priceOf(part.price) > 0 && !p.ownedParts.includes(key)) {
+        if (!part.gacha && !part.level && priceOf(part.price) > 0 && !p.ownedParts.includes(key)) {
           if (p.stardust < part.price) return null;
           p.stardust -= part.price;
           p.ownedParts.push(key);
@@ -413,7 +492,10 @@ export const useGame = create((set, get) => {
         const part = OPTION_SLOTS[slot]?.options.find((x) => x.id === id);
         if (!part) return null;
         const key = `${slot}:${id}`;
-        if (part.gacha) {
+        if (part.level) {
+          // 🌱 레벨 보상: 그 레벨이 된 학생만 입는다
+          if (!reachedLevel(p, part)) return null;
+        } else if (part.gacha) {
           // ⭐ 별 뽑기 전용: 뽑은 것만 입는다
           if (!p.ownedParts.includes(key)) return null;
         } else if (part.season) {

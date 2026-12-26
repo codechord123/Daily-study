@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useGame, todayKey } from '../store/useGame';
 import { useUI } from '../store/useUI';
 import { studentById } from '../data/classroom';
-import { getHearts, addHeart, onPlanetChange } from '../store/profileStore';
+import { getHearts, addHeart, onPlanetChange, loadProfile } from '../store/profileStore';
 import * as presence from '../services/presence';
 import DecorPanel from './DecorPanel';
 import TopBar from './TopBar';
@@ -16,6 +16,7 @@ import TagPlay, { TagDock } from './TagHud';
 import { useTag } from '../store/useTag';
 import { requestJump } from '../three/jump';
 import { GachaDock } from './GachaSheet';
+import { LevelChip, FriendLevel } from './GrowthBits';
 
 const EMOTES = ['👋', '❤️', '⭐', '😄', '🎉'];
 
@@ -99,7 +100,13 @@ export default function PlanetHud({ ownerId, onEmote }) {
             <span>❤️ {hearts}</span>
             {here > 0 && <span className="here-dot">지금 {here}명이 함께 있어요</span>}
           </div>
-          {isMine && <ClassGoalChip />}
+          {!isMine && <FriendLevel profile={loadProfile(ownerId)} />}
+          {isMine && (
+            <div className="hud-chips">
+              <LevelChip />
+              <ClassGoalChip />
+            </div>
+          )}
         </div>
       </div>
       )}

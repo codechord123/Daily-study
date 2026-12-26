@@ -17,7 +17,9 @@ import { createRig, rigDrag, rigUpdate, rigAdopt } from './cameraRig';
 import * as presence from '../services/presence';
 import { useGame, todayKey } from '../store/useGame';
 import { useUI } from '../store/useUI';
-import { getPlanet, onPlanetChange } from '../store/profileStore';
+import { getPlanet, onPlanetChange, loadProfile } from '../store/profileStore';
+import { growthView, levelInfo } from '../engine/growth';
+import { useLevelTags } from '../ui/GrowthBits';
 import { studentById } from '../data/classroom';
 import Sparks from './Sparks';
 import MissionOrbit from './MissionOrbit';
@@ -80,6 +82,9 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
   // 가까이 따라갈 때는 내 이름표가 머리를 가리므로 숨긴다
   const close = (useUI((s) => s.zoom < FOLLOW_ZOOM) && !inMission) || lookFocus; // 내 모습 꾸미기도 가까이 본다
   const role = useTag((s) => s.roles[s.me]); // 술래잡기: 'it' 술래 · 'run' 도망
+  // 🌱 이름표의 레벨 (선생님이 켜 두었을 때)
+  const showLv = useLevelTags();
+  const level = useGame((s) => (showLv && s.profile ? levelInfo(growthView(s.profile).xp).level : 0));
   // 여러 명이 같은 자리에 겹쳐 생기지 않게 카메라 앞쪽 근처에 흩어 놓는다
   const pos = useRef(latLonToVec(45 + Math.random() * 15, (Math.random() - 0.5) * 70));
   const facing = useRef(new THREE.Vector3(0, 0, 1));
@@ -329,7 +334,7 @@ function Player({ look, name, targetRef, emote, inMission, lookFocus }) {
       </mesh>
       <TagRing role={role} />
       <group ref={react}>
-        <Character look={look} movingRef={moving} name={close ? null : tagName(role, name)} tagClass={role === 'it' ? 'is-it' : undefined} isMe emote={emote?.e} emoteAt={emote?.at} scale={CHAR_SCALE} />
+        <Character look={look} movingRef={moving} name={close ? null : tagName(role, name)} tagClass={role === 'it' ? 'is-it' : undefined} isMe emote={emote?.e} emoteAt={emote?.at} scale={CHAR_SCALE} level={level} />
       </group>
       <Sparks trigger={fx && fx.kind !== 'wrong' ? fx.at : 0} position={[0, 0.55, 0]} power={fx?.kind === 'complete' ? 1.6 : 1} />
     </group>
@@ -416,6 +421,10 @@ function Peer({ sid, ghost }) {
   const [info, setInfo] = useState(() => presence.getPeer(sid));
   const nick = studentById(sid)?.nickname;
   const role = useTag((s) => s.roles[sid]);
+  // 🌱 이름표의 레벨: 반 친구의 별 기록에서 (술래잡기 로봇처럼 기록이 없으면 안 보인다)
+  const showLv = useLevelTags();
+  const peerProfile = showLv ? loadProfile(sid) : null;
+  const level = peerProfile ? levelInfo(growthView(peerProfile).xp).level : 0;
 
   // 이모트·옷차림이 바뀔 때만 다시 그림
   useEffect(
@@ -470,7 +479,7 @@ function Peer({ sid, ghost }) {
         </mesh>
       ) : (
         <group ref={lift}>
-          <Character scale={CHAR_SCALE} look={info.character} movingRef={moving} name={tagName(role, nick)} tagClass={role === 'it' ? 'is-it' : undefined} emote={info.emote} emoteAt={info.emoteAt} />
+          <Character scale={CHAR_SCALE} look={info.character} movingRef={moving} name={tagName(role, nick)} tagClass={role === 'it' ? 'is-it' : undefined} emote={info.emote} emoteAt={info.emoteAt} level={level} />
         </group>
       )}
       {!ghost && <TagRing role={role} />}

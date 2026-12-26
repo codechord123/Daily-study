@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useGame, todayKey } from '../store/useGame';
+import { useGame, todayKey, growthOn } from '../store/useGame';
+import { levelInfo } from '../engine/growth';
+import { LEVEL_UNLOCKS } from '../engine/growthRewards';
+import { QUEST_BONUS } from '../data/growth';
 import { freeDecorOn, getSettings, dayLabelOf } from '../store/classSettings';
 import { seasonOpen, OPTION_SLOTS } from '../data/character';
 
@@ -39,10 +42,36 @@ const freeSteps = () =>
   freeDecorOn()
     ? [{ icon: '🎁', title: `${dayLabelOf(getSettings().freeDecorUntil)}까지 꾸미기가 무료!`, body: '소품, 옷, 별 장식을 별가루 없이 마음껏 써 볼 수 있어요. 다음 날부터는 별가루로 사니까, 그때를 위해 별가루를 모아 두세요. ⭐ 별 뽑기는 지금도 별가루가 들어요.' }]
     : [];
+// 6판: 🌱 레벨·배움 포인트 (선생님이 꺼 두었으면 보여 주지 않는다). growth: 그 학생의 성장 기록
+const levelSteps = (growth) => {
+  if (!growthOn()) return [];
+  const info = levelInfo(growth?.xp ?? 0);
+  const some = LEVEL_UNLOCKS.slice(0, 4).map((u) => `${u.name}(Lv.${u.level})`).join(', ');
+  return [
+    {
+      icon: '🌱',
+      title: '레벨이 생겼어요!',
+      body: `문제를 풀면 배움 포인트가 쌓이고 레벨이 올라요. 맞힌 문제뿐 아니라 끝까지 풀어 본 것, 틀린 문제를 다시 맞힌 것, 날마다 출석한 것도 모두 포인트가 돼요.${
+        growth?.back && info.level > 1 ? ` 지금까지 공부한 기록으로 Lv.${info.level} ${info.title.icon} ${info.title.name}에서 시작해요!` : ''
+      } 내 별 위쪽의 Lv. 칩을 눌러 보세요.`,
+    },
+    {
+      icon: '🎯',
+      title: '오늘의 도전과 배지',
+      body: `날마다 오늘의 도전 3가지가 생겨요. 남은 오답이나 다시 볼 문제에 맞춰 골라 주고, 모두 해내면 배움 포인트와 별가루 ${QUEST_BONUS.stardust}개를 더 받아요. 꾸준히 하면 🏅 배지도 한 단계씩 채워져요.`,
+    },
+    {
+      icon: '🎁',
+      title: '레벨이 오르면 받는 것',
+      body: `레벨이 오를 때마다 별가루를 받고, 새 칭호와 레벨로만 열리는 꾸미기도 생겨요: ${some} … 별가루를 써도 레벨은 줄지 않아요.`,
+    },
+  ];
+};
 // 이 숫자를 올리면 이미 쓰던 학생에게도 '새로워졌어요'를 한 번 보여 준다 (store/useGame.js NEWS_VERSION 과 같게)
-export const NEWS_VERSION = 5;
-// 지난번에 본 안내 판 다음 것만: 5 겨울 대규모 업데이트, 4 무료 꾸미기 기간, 3 별 뽑기·겨울 소품, 2 술래잡기, 1 공부 돕는 기능
-export const newsSteps = (seen = 0) => [
+export const NEWS_VERSION = 6;
+// 지난번에 본 안내 판 다음 것만: 6 레벨, 5 겨울 대규모 업데이트, 4 무료 꾸미기 기간, 3 별 뽑기·겨울 소품, 2 술래잡기, 1 공부 돕는 기능
+export const newsSteps = (seen = 0, growth = null) => [
+  ...(seen < 6 ? levelSteps(growth) : []),
   ...(seen < 5 ? updateSteps(seen) : []),
   ...(seen < 4 ? freeSteps() : []),
   ...(seen < 3 ? GACHA_STEPS : []),
@@ -60,13 +89,19 @@ const FIRST_STEPS = [
   TAG_STEP,
   GACHA_STEPS[0],
 ];
+// 처음 온 학생에게는 레벨 안내 한 장을 미션 안내 뒤에 넣는다
+const firstSteps = () => {
+  const lv = levelSteps(null)[0];
+  return lv ? [...FIRST_STEPS.slice(0, 3), { ...lv, title: '풀수록 레벨이 올라요' }, ...FIRST_STEPS.slice(3)] : FIRST_STEPS;
+};
 
 export default function Onboarding({ news = false }) {
   const finishOnboarding = useGame((s) => s.finishOnboarding);
   const seeNews = useGame((s) => s.seeNews);
   const seen = useGame((s) => s.profile?.newsSeen ?? 0);
   const finish = () => (news ? seeNews(NEWS_VERSION) : finishOnboarding());
-  const [STEPS] = useState(() => (news ? newsSteps(seen) : FIRST_STEPS));
+  const growth = useGame((s) => s.profile?.growth);
+  const [STEPS] = useState(() => (news ? newsSteps(seen, growth) : firstSteps()));
   const [i, setI] = useState(0);
   // 보여 줄 새 소식이 없으면(기간이 지난 행사뿐이면) 본 것으로만 적고 넘어간다
   const empty = STEPS.length === 0;

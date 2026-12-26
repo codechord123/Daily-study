@@ -6,6 +6,7 @@ import { getSettings, onSettings } from '../store/classSettings';
 import { todayKey } from '../store/useGame';
 import { useUI } from '../store/useUI';
 import { useEscape } from './useEscape';
+import { growthView, weekXp } from '../engine/growth';
 
 // 이번 주 월요일
 export function weekStart(d = new Date()) {
@@ -34,13 +35,15 @@ export function useClassWeek() {
       const days = Object.keys(p?.history ?? {}).filter((d) => d >= wk).length;
       const fixed = (p?.wrongNotes ?? []).filter((n) => n.cleared && n.clearedAt >= wk).length;
       done += days;
-      return { ...st, days, fixed, streak: p?.streak ?? 0, has: !!p };
+      return { ...st, days, fixed, streak: p?.streak ?? 0, has: !!p, grew: p ? weekXp(growthView(p)) : 0 };
     });
     const target = goalTarget(settings);
     const fullWeek = rows.filter((r) => r.days >= soFar && r.days > 0);
     const fixers = rows.filter((r) => r.fixed > 0).sort((a, b) => b.fixed - a.fixed).slice(0, 5);
     const streaks = rows.filter((r) => r.streak >= 3).sort((a, b) => b.streak - a.streak).slice(0, 5);
-    return { done, target, reward: settings.classGoal?.reward ?? '', fullWeek, fixers, streaks, soFar };
+    // 🌱 이번 주에 배움 포인트를 많이 모은 친구 (레벨이 높은 친구가 아니라 이번 주에 애쓴 친구). 선생님이 레벨을 꺼 두면 비운다
+    const growers = settings.levelOpen === false ? null : rows.filter((r) => r.grew > 0).sort((a, b) => b.grew - a.grew).slice(0, 5);
+    return { done, target, reward: settings.classGoal?.reward ?? '', fullWeek, fixers, streaks, growers, soFar };
   }, [tick, settings]);
 }
 
@@ -73,6 +76,12 @@ export function PraiseBoard({ w }) {
         <h4>🔥 꾸준히 이어 가는 친구</h4>
         <div className="praise-names">{names(w.streaks, (r) => ` ${r.streak}일`)}</div>
       </div>
+      {w.growers && (
+        <div className="praise-row">
+          <h4>🌱 이번 주 쑥쑥 자란 친구</h4>
+          <div className="praise-names">{names(w.growers)}</div>
+        </div>
+      )}
     </div>
   );
 }
